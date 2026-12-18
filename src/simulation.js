@@ -51,6 +51,7 @@ const SCENARIO_THERMAL_MOD = [
   { roof: 0.28, wallWestSouth: 0.36, wallEast: 0.62, foilMode: 'underRoof' },
   { roof: 0.07, wallWestSouth: 0.34, wallEast: 0.56, foilMode: 'none' },
   { roof: 0.58, wallWestSouth: 0.36, wallEast: 0.62, foilMode: 'ceilingTop' },
+  { roof: 0.62, wallWestSouth: 0.95, wallEast: 0.92, foilMode: 'ceilingTop' },
 ];
 
 function createSeededRandom(seed) {
@@ -737,7 +738,68 @@ function buildScenarioStreams(THREE) {
     ),
   ];
 
-  return [s0, s1, s2, s3, s4];
+  // Scenario 5: ceiling-top foil blocks top radiation, while room airflow remains single-sided without exhaust.
+  const s5 = [
+    mkPath(
+      [
+        [1.15, 4.95, 2.7],
+        [1.15, 4.95, 1.3],
+        [1.05, 5.15, 0.25],
+        [1.65, 5.2, 0.15],
+        [1.7, 5.05, 1.4],
+        [1.6, 4.95, 2.55],
+      ],
+      { weight: 58, speed: 0.19, jitter: 0.2, heat: [0.05, 0.34, 0.44], scale: 0.92 },
+    ),
+    mkLoop(
+      [
+        [-2.2, 4.5, 2.3],
+        [-0.7, 4.65, 2.1],
+        [-0.65, 5.65, 0.1],
+        [-2.15, 5.75, 0.2],
+      ],
+      { weight: 88, speed: 0.095, jitter: 0.28, heat: [0.36, 0.52, 0.56], scale: 0.95 },
+    ),
+    mkLoop(
+      [
+        [0.15, 6.25, 0.9],
+        [2.25, 6.3, 0.65],
+        [2.2, 6.35, -2.0],
+        [0.2, 6.28, -1.9],
+      ],
+      { weight: 74, speed: 0.09, jitter: 0.22, heat: [0.44, 0.58, 0.62], scale: 0.94 },
+    ),
+    mkPath(
+      [
+        [-0.6, 1.85, -4.65],
+        [-0.5, 3.2, -4.85],
+        [0.35, 4.65, -4.35],
+        [1.1, 5.75, -2.6],
+        [1.45, 6.22, -0.9],
+      ],
+      { weight: 62, speed: 0.12, jitter: 0.22, heat: [0.32, 0.48, 0.6], scale: 0.9 },
+    ),
+    mkLoop(
+      [
+        [-1.95, 7.22, 2.5],
+        [1.75, 7.25, 2.2],
+        [1.55, 8.2, -0.35],
+        [-1.75, 8.2, -0.25],
+      ],
+      { weight: 84, speed: 0.12, jitter: 0.2, heat: [0.88, 0.98, 0.95], scale: 1.0 },
+    ),
+    mkLoop(
+      [
+        [-1.5, 7.32, -0.8],
+        [1.5, 7.35, -1.2],
+        [1.15, 8.18, -3.2],
+        [-1.25, 8.15, -3.1],
+      ],
+      { weight: 54, speed: 0.1, jitter: 0.18, heat: [0.76, 0.88, 0.84], scale: 0.94 },
+    ),
+  ];
+
+  return [s0, s1, s2, s3, s4, s5];
 }
 
 function allocateParticles(streams, rng) {
@@ -2037,7 +2099,7 @@ export function createAirflowSimulation(THREE, scene) {
   };
 
   function setScenario(scenarioIndex) {
-    activeScenario = Math.max(0, Math.min(4, Math.round(Number(scenarioIndex) || 0)));
+    activeScenario = Math.max(0, Math.min(5, Math.round(Number(scenarioIndex) || 0)));
     syncHardwareVisibility();
     applyParticleTransforms();
     radiantHeat.update(simElapsed, activeScenario, activeSunKey);

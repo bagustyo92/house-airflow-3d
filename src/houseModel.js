@@ -2075,7 +2075,7 @@ export function createHouseModel(THREE) {
       hotspotFloorMat.opacity = 0.08;
       hotspotFloorMat.emissiveIntensity = 0.02;
       hotspotBorderMat.color.setHex(isDarkTheme ? 0x5cb8e6 : 0x036094);
-    } else {
+    } else if (currentScenario === 4) {
       // Metal roof above remains mildly warm, while ceiling-top foil keeps the bedroom cool below.
       frontMetalRoofMat.emissiveIntensity = 0.12;
       hotspotFloorMat.color.setHex(0x5da9cf);
@@ -2083,6 +2083,14 @@ export function createHouseModel(THREE) {
       hotspotFloorMat.opacity = 0.14;
       hotspotFloorMat.emissiveIntensity = 0.05;
       hotspotBorderMat.color.setHex(isDarkTheme ? 0x5cb8e6 : 0x036094);
+    } else {
+      // Ceiling-top foil blocks top radiation, while bedroom air still warms moderately without exhaust.
+      frontMetalRoofMat.emissiveIntensity = 0.16;
+      hotspotFloorMat.color.setHex(0xd99b4a);
+      hotspotFloorMat.emissive.setHex(0x9a4d00);
+      hotspotFloorMat.opacity = 0.19;
+      hotspotFloorMat.emissiveIntensity = 0.08;
+      hotspotBorderMat.color.setHex(isDarkTheme ? 0xf2b650 : 0x9a4d00);
     }
 
     hotspotFloorMesh.material.needsUpdate = true;
@@ -2115,17 +2123,19 @@ export function createHouseModel(THREE) {
   }
 
   function applyScenarioStructure(scenarioIndex) {
-    const idx = Math.max(0, Math.min(4, Number(scenarioIndex) || 0));
+    const idx = Math.max(0, Math.min(5, Number(scenarioIndex) || 0));
     currentScenario = idx;
 
     const isTurbineRoof = idx === 2;
     const isUpgradedRoof = idx === 3;
     const isSafeLeak = idx === 4;
+    const isFoilOnly = idx === 5;
+    const hasCeilingFoil = isSafeLeak || isFoilOnly;
     const hasCoolCoat = isTurbineRoof || isSafeLeak;
 
     frontMetalRoofGroup.visible = !isUpgradedRoof;
     frontUpgradedRoofGroup.visible = isUpgradedRoof;
-    ceilingFoilGroup.visible = isSafeLeak;
+    ceilingFoilGroup.visible = hasCeilingFoil;
     rearWallExhaustGroup.visible = isSafeLeak;
     foilGroup.visible = isTurbineRoof;
     coolCoatFloor1.visible = hasCoolCoat;
@@ -2136,19 +2146,20 @@ export function createHouseModel(THREE) {
     ceilingHatchClosed.visible = !isUpgradedRoof;
     stackChimneyGroup.visible = isUpgradedRoof;
     stackChimneyLabel.holder.visible = isUpgradedRoof;
-    ceilingFoilLabel.holder.visible = isSafeLeak;
+    ceilingFoilLabel.holder.visible = hasCeilingFoil;
     rearHoodsLabel.holder.visible = isSafeLeak;
     sopiSopiLabel.holder.visible = isSafeLeak;
 
-    // Open Kamar Depan window wide and shift drying rack aside in improved scenarios.
-    bedroomWindowPivot.rotation.y = idx === 0 ? 0.12 : 1.08;
-    bedroomLeafGlass.material = idx === 0 ? glassMat : glassActiveMat;
+    // Open Kamar Depan window wide and shift drying rack aside in airflow-active scenarios (Lv 1-4).
+    const hasActiveFlow = idx >= 1 && idx <= 4;
+    bedroomWindowPivot.rotation.y = hasActiveFlow ? 1.08 : 0.12;
+    bedroomLeafGlass.material = hasActiveFlow ? glassActiveMat : glassMat;
 
     for (const pane of transomHighlightMeshes) {
-      pane.material = idx >= 1 ? glassActiveMat : glassMat;
+      pane.material = hasActiveFlow ? glassActiveMat : glassMat;
     }
 
-    if (idx === 0) {
+    if (!hasActiveFlow) {
       dryingRackGroup.position.set(1.2, FLOOR2_Y, 2.35);
       dryingRackGroup.rotation.y = 0;
     } else {
@@ -2162,7 +2173,7 @@ export function createHouseModel(THREE) {
     } else if (isUpgradedRoof) {
       frontRoofLabel.entry.text = 'Atap Tanah Liat / UPVC';
       frontRoofLabel.entry.accent = 'cool';
-    } else if (isSafeLeak) {
+    } else if (isSafeLeak || isFoilOnly) {
       frontRoofLabel.entry.text = 'Atap Metal Utuh (0 Lubang)';
       frontRoofLabel.entry.accent = 'cool';
     } else {
@@ -2171,7 +2182,11 @@ export function createHouseModel(THREE) {
     }
     frontRoofLabel.entry.draw(isDarkTheme);
 
-    bedroomLabel.entry.accent = idx >= 2 ? 'cool' : 'hot';
+    if (isFoilOnly) {
+      bedroomLabel.entry.accent = 'neutral';
+    } else {
+      bedroomLabel.entry.accent = idx >= 2 ? 'cool' : 'hot';
+    }
     bedroomLabel.entry.draw(isDarkTheme);
 
     syncMaterialAppearance();

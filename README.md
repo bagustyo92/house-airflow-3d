@@ -1,6 +1,6 @@
 # Sirkulasi Udara & Panas Rumah 3D
 
-Visualisasi 3D interaktif untuk menganalisis kenapa udara panas terperangkap di dalam rumah 2 lantai (lebar 5,5 m x panjang 11,2 m, hadap Utara) dan membandingkan 4 tingkat perbaikan sirkulasi udara (termasuk opsi aman bocor tanpa melubangi atap beserta estimasi biaya pasar Jabodetabek).
+Visualisasi 3D interaktif untuk menganalisis kenapa udara panas terperangkap di dalam rumah 2 lantai (lebar 5,5 m x panjang 11,2 m, hadap Utara) dan membandingkan 5 tingkat perbaikan sirkulasi dan insulasi (termasuk opsi aman bocor tanpa melubangi atap, foil atas plafon hemat, beserta estimasi biaya pasar Jabodetabek).
 
 Aplikasi ini berjalan langsung di browser memakai Three.js (tanpa proses build) dan dirancang agar nyaman dibuka dari ponsel, tablet, maupun desktop.
 
@@ -15,6 +15,7 @@ Lima skenario dapat dibandingkan secara langsung, lengkap dengan rincian estimas
 3. **Solusi Lv 2 (Exhaust Plafon, Ducting, Foil Atap & Turbin)**: Modifikasi ringan (`Rp5 jt - Rp8,5 jt`) dengan insulasi aluminium foil di bawah genteng metal depan, exhaust plafon dan pipa ducting menuju dak belakang, serta turbin ventilator 0 Watt di bubungan atap (perlu ketelitian flashing dan waterproofing).
 4. **Solusi Lv 3 (Ganti Atap Depan & Cerobong Stack Vent)**: Renovasi struktural pasif 24 jam (`Rp9 jt - Rp22 jt+`). Mengganti atap metal depan ke genteng tanah liat atau UPVC rongga ganda (dengan pengecekan rangka baja ringan) serta membuka cerobong stack effect (jack roof) di atas area tangga belakang.
 5. **Solusi Lv 4 (Aman Bocor: Ducting Tembok Belakang & Foil Atas Plafon - Saran Baru)**: Alternatif 0 lubang atap (`Rp2,5 jt - Rp6,5 jt`) yang dirancang khusus untuk rumah dengan riwayat rembes talang. Bidang genteng metal dan talang kiri-kanan tidak disentuh sama sekali: insulasi PE foam / bubble foil digelar di atas rangka plafon gypsum lewat manhole, sementara exhaust plafon sirocco dan ventilasi ruang atap (sopi-sopi) membuang panas menembus tembok vertikal belakang ke arah dak toren dengan tudung anti-hujan.
+6. **Solusi Lv 5 (Insulasi Foil Atas Plafon Saja - Hemat & 0 Bobok)**: Opsi paling ekonomis (`Rp1 jt - Rp1,8 jt`, 0 listrik) hanya menggelar PE foam / bubble foil double-side 8-10mm di atas plafon gypsum lewat manhole. Memutus panggangan radiasi atap metal agar AC kamar depan jauh lebih ringan tanpa bongkar atap maupun bobok tembok, dengan catatan jujur bahwa aliran udara ruang tetap buntu jika tanpa exhaust.
 
 ## Kontrol yang Tersedia
 
@@ -50,6 +51,6 @@ Proyek ini tidak membutuhkan npm build atau bundler (Three.js 0.170.0 dimuat lew
 - `index.html`: Dokumen utama, import map Three.js, dan struktur semantik antarmuka.
 - `styles.css`: Tata letak responsif 3 tahap (ponsel, tablet, desktop) serta tema terang dan gelap.
 - `src/main.js`: Integrasi scene Three.js, kamera, kontrol UI, aksesibilitas keyboard, dan fallback WebGL.
-- `src/scenarios.js`: Data 5 skenario (termasuk estimasi biaya pasar Jabodetabek), 5 preset kamera, dan posisi matahari.
+- `src/scenarios.js`: Data 6 skenario (termasuk estimasi biaya pasar Jabodetabek), 5 preset kamera, dan posisi matahari.
 - `src/houseModel.js`: Geometri 3D arsitektur rumah 2 lantai, atap, lingkungan, dan mode X-Ray.
 - `src/simulation.js`: Partikel aliran udara, gelombang radiasi panas, perangkat ventilasi, dan indikator matahari.

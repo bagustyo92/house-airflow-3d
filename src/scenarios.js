@@ -269,4 +269,45 @@ export const SCENARIOS = [
     tradeoff: 'Paling aman dari risiko bocor baru, aman bila lahan kosong Barat kelak dibangun 2 lantai, dan tidak kerja dua kali (jika suatu saat atap diganti UPVC, instalasi exhaust ini tetap terpakai). Catatan: di siang Jakarta 33-35 C suhu ruangan mengikuti suhu teduh luar, bukan sedingin AC.',
     cameraPreset: 'rearExhaust',
   },
+  {
+    id: 'level5',
+    index: 5,
+    shortLabel: 'Lv 5: Foil Plafon',
+    mobileLabel: 'Lv 5',
+    title: 'Solusi Lv 5: Insulasi Foil Atas Plafon Saja (Hemat & 0 Bobok)',
+    statusTag: 'Paling Hemat: 0 Bobok & 0 Listrik',
+    isRecommended: false,
+    summary: 'Langkah paling ekonomis dengan rasio hasil-ke-biaya tertinggi: hanya menggelar PE foam atau bubble foil 8-10mm di atas rangka plafon gypsum lewat lubang manhole. Tanpa bongkar atap, tanpa bobok tembok, dan 0 listrik.',
+    costEstimate: {
+      range: 'Rp1 jt - Rp1,8 jt',
+      basisNote: 'Estimasi kisaran pasar Jabodetabek untuk bidang plafon depan ~25 - 30 m2 tanpa bongkar atap dan tanpa pekerjaan bobok tembok.',
+      items: [
+        { label: 'PE Foam / Bubble Foil double-side 8-10mm (~25 - 30 m2, tipe berbusa bukan kertas tipis)', estimate: 'Rp700 rb - Rp1,2 jt' },
+        { label: 'Aluminium foil tape untuk menutup rapat sambungan lembar (2 - 3 roll)', estimate: 'Rp75 rb - Rp120 rb' },
+        { label: 'Jasa tukang naik lewat manhole & gelar insulasi di atas plafon (1 hari)', estimate: 'Rp250 rb - Rp500 rb' },
+      ],
+      runningCost: 'Rp0 listrik bulanan (pasif 24 jam). AC kamar depan akan jauh lebih cepat dingin dan lebih hemat daya karena tidak melawan radiasi plafon panas.',
+    },
+    pointsTitle: 'Panduan pasang agar benar-benar efektif (dan batasannya)',
+    points: [
+      {
+        heading: 'Wajib pakai jenis berbusa (PE foam / bubble foil 8-10mm)',
+        detail: 'Jangan memakai foil lembaran plastik tipis 1-2mm karena jika menempel di rangka hollow plafon, panas tetap merambat lewat konduksi. Lapisan busa/gelembung memutus rambatan panas ke papan gypsum.',
+      },
+      {
+        heading: 'Sisi mengkilap menghadap atas dan sambungan dilakban aluminium',
+        detail: 'Tukang cukup masuk dari manhole plafon, menggelar foil dengan sisi reflektif menghadap atap genteng metal, lalu merekatkan tiap sambungan memakai aluminium foil tape agar tidak ada celah radiasi turun ke Kamar Depan.',
+      },
+      {
+        heading: 'Nol risiko bocor dan siap di-upgrade ke Lv 4 kapan saja',
+        detail: 'Genteng metal, talang kiri-kanan, dan tembok luar tidak disentuh sama sekali. Jika suatu saat masih ingin membuang hawa pengap sore-malam tanpa AC, tinggal lanjut menambah exhaust ducting tembok belakang (Lv 4) tanpa membongkar foil ini.',
+      },
+      {
+        heading: 'Batasan jujur: sirkulasi udara ruang tetap buntu tanpa exhaust',
+        detail: 'Foil hanya memutus panas dari atas (atap metal). Panas yang meresap lewat tembok Barat (lahan kosong) dan kaca jendela depan masih tertahan di sore hari jika tanpa exhaust atau AC, namun jauh lebih ringan dibanding kondisi sekarang.',
+      },
+    ],
+    tradeoff: 'Pilihan terbaik jika ingin hasil paling terasa dengan budget Rp1 - 1,8 jt untuk meringankan kerja AC kamar depan. Untuk menguras hawa pengap sore-malam saat AC mati, padukan dengan gorden blackout atau lanjut ke Lv 4.',
+    cameraPreset: 'bedroomHotspot',
+  },
 ];

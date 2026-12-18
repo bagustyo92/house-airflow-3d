@@ -112,7 +112,6 @@ function buildScenarioTabs() {
 
   SCENARIOS.forEach((scenario, idx) => {
     const classNames = ['scenario-tab'];
-    if (idx === 0) classNames.push('scenario-tab-baseline');
     if (scenario.isRecommended) classNames.push('scenario-tab-recommended');
 
     const btn = createEl('button', classNames.join(' '));
@@ -141,13 +140,6 @@ function buildScenarioTabs() {
     const labelFull = createEl('span', 'scenario-tab-label-full', scenario.shortLabel);
 
     btn.append(meta, document.createTextNode(' '), labelMobile, labelFull);
-
-    if (idx === 0) {
-      btn.append(
-        document.createTextNode(' '),
-        createEl('span', 'scenario-tab-baseline-note', 'Kondisi Sekarang')
-      );
-    }
 
     btn.addEventListener('click', () => selectScenario(idx, { moveCamera: true }));
     dom.scenarioTablist.appendChild(btn);
@@ -997,7 +989,7 @@ function bindEvents() {
 
     if (isEditable) return;
 
-    if (event.key >= '1' && event.key <= '5') {
+    if (event.key >= '1' && event.key <= '6') {
       const idx = Number(event.key) - 1;
       if (idx < SCENARIOS.length) {
         event.preventDefault();
