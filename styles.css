@@ -178,14 +178,79 @@ input[type="radio"] {
 .app-header {
   grid-area: header;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 52px;
-  padding: max(6px, env(safe-area-inset-top)) 12px 6px 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: max(6px, env(safe-area-inset-top)) 10px 7px 10px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
   z-index: 10;
+}
+
+.header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.house-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.house-switch-btn {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.house-switch-btn:hover {
+  background: var(--bg-hover);
+}
+
+.house-switch-btn[aria-pressed="true"] {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--bg-surface);
+}
+
+.house-switch-btn[aria-pressed="true"]:focus-visible {
+  outline-color: var(--accent);
+}
+
+.house-switch-name {
+  white-space: nowrap;
+}
+
+.house-switch-meta {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.house-switch-btn[aria-pressed="true"] .house-switch-meta {
+  color: var(--bg-muted);
 }
 
 .brand-block {
@@ -269,6 +334,13 @@ input[type="radio"] {
   #btn-theme-toggle {
     padding: 0;
   }
+
+  .house-switch-btn {
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 4px 6px;
+  }
 }
 
 @media (min-width: 430px) {
@@ -338,14 +410,52 @@ input[type="radio"] {
   font-weight: 500;
 }
 
-.compass-datum-east {
+.compass-datum-east,
+.compass-datum-secondary {
   display: none;
 }
 
 @media (min-width: 440px) {
-  .compass-datum-east {
+  .compass-datum-east,
+  .compass-datum-secondary {
     display: inline-flex;
   }
+}
+
+/* Mobile 1-tap Exterior Paint toggle for Rumah Bekasi, paired symmetrically with Play/Pause. */
+.btn-stage-paint {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 11px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-elevated);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.btn-stage-paint:hover {
+  background: var(--bg-hover);
+}
+
+.btn-stage-paint[aria-pressed="true"] {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--bg-surface);
+}
+
+.btn-stage-paint[aria-pressed="true"]:focus-visible {
+  outline-color: var(--accent);
 }
 
 /* Mobile 1-tap Play/Pause button so >5s simulation always has immediate control (R-39). */
@@ -707,6 +817,16 @@ input[type="radio"] {
   gap: 5px;
 }
 
+.scenario-tablist[data-count="5"] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 344px) {
+  .scenario-tablist[data-count="5"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .scenario-tab {
   position: relative;
   display: flex;
@@ -838,6 +958,9 @@ input[type="radio"] {
   }
 
   .btn-header:active,
+  .house-switch-btn:active,
+  .paint-btn:active,
+  .btn-stage-paint:active,
   .scenario-tab:active,
   .hud-btn:active,
   .preset-btn:active,
@@ -1317,6 +1440,66 @@ input[type="radio"] {
   border-color: var(--border-subtle);
 }
 
+/* Exterior paint comparison control (Bekasi) */
+.paint-segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.paint-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.paint-btn:hover {
+  background: var(--bg-hover);
+}
+
+.paint-btn[aria-pressed="true"] {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--bg-surface);
+}
+
+.paint-btn[aria-pressed="true"]:focus-visible {
+  outline-color: var(--accent);
+}
+
+.paint-swatch {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+}
+
+.paint-swatch-dark {
+  background: #464b53;
+}
+
+.paint-swatch-light {
+  background: #ece7dc;
+}
+
+.paint-helper-text {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
 /* X-Ray architectural switch */
 .xray-toggle {
   position: relative;
@@ -1534,7 +1717,28 @@ input[type="radio"] {
   }
 
   .app-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     padding: 10px 18px;
+  }
+
+  .header-top-row {
+    display: contents;
+  }
+
+  .brand-block {
+    order: 1;
+  }
+
+  .house-switcher {
+    order: 2;
+    flex: 0 1 320px;
+  }
+
+  .header-actions {
+    order: 3;
   }
 
   .app-datum {
@@ -1646,7 +1850,8 @@ input[type="radio"] {
     border-bottom: 1px solid var(--border-subtle);
   }
 
-  .scenario-tablist {
+  .scenario-tablist,
+  .scenario-tablist[data-count="5"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
@@ -1780,6 +1985,29 @@ input[type="radio"] {
       "stage inspector";
   }
 
+  .app-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 14px;
+  }
+
+  .header-top-row {
+    display: flex;
+  }
+
+  .house-switcher {
+    order: 0;
+    flex: none;
+  }
+
+  .house-switch-btn {
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 4px 6px;
+  }
+
   .stage-area {
     height: 100%;
     min-height: 0;
@@ -1818,7 +2046,26 @@ input[type="radio"] {
   }
 
   .app-header {
-    padding: 14px 18px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 14px 18px 12px 18px;
+  }
+
+  .header-top-row {
+    display: flex;
+  }
+
+  .house-switcher {
+    order: 0;
+    flex: none;
+  }
+
+  .house-switch-btn {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+    padding: 6px 8px;
   }
 
   .stage-area {

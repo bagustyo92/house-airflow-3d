@@ -4,6 +4,15 @@ Visualisasi 3D interaktif untuk menganalisis kenapa udara panas terperangkap di 
 
 Aplikasi ini berjalan langsung di browser memakai Three.js (tanpa proses build) dan dirancang agar nyaman dibuka dari ponsel, tablet, maupun desktop.
 
+## Dua Rumah dalam Satu Aplikasi
+
+Pilih rumah lewat switcher `Klender | Bekasi` di header, atau buka langsung lewat link:
+
+- `https://bagustyo92.github.io/house-airflow-3d/` atau `?rumah=klender`: **Rumah Klender** (sudah jadi, 6 skenario di bawah).
+- `https://bagustyo92.github.io/house-airflow-3d/?rumah=bekasi`: **Rumah Bekasi Kaliabang** (sedang dibangun, lahan 6 x 21,85 m hadap Timur). Prediksi titik panas sesuai RAB dan denah 2D terbaru, lalu 4 level mitigasi yang bisa disisipkan selama pembangunan (`As-Is RAB`, `Lv 1: Desain`, `Lv 2: Foil & Exhaust`, `Lv 3: Tropis` (saran), `Lv 4: All-In`) lengkap dengan estimasi biaya, plus toggle cat eksterior `3D Gelap` vs `Saran Adem`.
+
+Bagian di bawah ini menjelaskan Rumah Klender.
+
 ## Apa yang Divisualisasikan
 
 Model 3D memetakan struktur aktual rumah beserta lingkungan sekitarnya: sisi Timur menempel rumah tetangga 1 lantai, sisi Barat menghadap lahan kosong tanpa naungan, sisi belakang terbuka ke pekarangan tetangga, atap depan memakai lembaran genteng metal tipis tanpa insulasi foil di atas plafon gypsum, sedangkan atap belakang memakai genteng tanah liat dan dak beton toren.
@@ -50,7 +59,8 @@ Proyek ini tidak membutuhkan npm build atau bundler (Three.js 0.170.0 dimuat lew
 
 - `index.html`: Dokumen utama, import map Three.js, dan struktur semantik antarmuka.
 - `styles.css`: Tata letak responsif 3 tahap (ponsel, tablet, desktop) serta tema terang dan gelap.
-- `src/main.js`: Integrasi scene Three.js, kamera, kontrol UI, aksesibilitas keyboard, dan fallback WebGL.
-- `src/scenarios.js`: Data 6 skenario (termasuk estimasi biaya pasar Jabodetabek), 5 preset kamera, dan posisi matahari.
-- `src/houseModel.js`: Geometri 3D arsitektur rumah 2 lantai, atap, lingkungan, dan mode X-Ray.
-- `src/simulation.js`: Partikel aliran udara, gelombang radiasi panas, perangkat ventilasi, dan indikator matahari.
+- `src/main.js`: Integrasi scene Three.js, switcher rumah (`?rumah=`), kamera, kontrol UI, aksesibilitas keyboard, dan fallback WebGL.
+- `src/houses/registry.js`: Metadata tiap rumah (datum, kompas, legenda, konfigurasi scene) dan loader modulnya.
+- `src/houses/<klender|bekasi>/scenarios.js`: Data skenario (termasuk estimasi biaya pasar Jabodetabek), 5 preset kamera, dan posisi matahari.
+- `src/houses/<klender|bekasi>/houseModel.js`: Geometri 3D arsitektur rumah 2 lantai, atap, lingkungan, dan mode X-Ray.
+- `src/houses/<klender|bekasi>/simulation.js`: Partikel aliran udara, gelombang radiasi panas, perangkat ventilasi, dan indikator matahari.

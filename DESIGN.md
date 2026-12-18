@@ -106,19 +106,41 @@ Right-handed Three.js coordinate system (`+Y` up).
 - West (`x > +2.75`): Empty open lot (flat ground/grass, no shade, direct afternoon West sun).
 - South (`z < -5.50`): Open rear neighbor front yard (low ground/patio, direct sun on rear wall).
 
+## Multi-House Architecture & Switcher
+The app hosts two independent 2-story Indonesian house diagnostics inside one zero-build static ES-module shell, selectable via a segmented header switcher (`Klender` | `Bekasi`) or deep-link query (`?rumah=klender` / `?rumah=bekasi`):
+1. **Rumah Klender (`src/houses/klender/`)**: Existing occupied 2-story house (`5.5m x 11.2m`, `+3.50m`, facing North), 6 scenarios (`Masalah` + `Lv 1` to `Lv 5`), preserved unchanged.
+2. **Rumah Bekasi Kaliabang (`src/houses/bekasi/`)**: Under-construction 2-story house (`6.0m x 21.85m` tapering to `5.0m` rear, `+3.60m`, facing East, currently casting slab for Lt 2), 5 scenarios (`As-Is RAB` + `Lv 1` to `Lv 4`, with `Lv 3: Tropis Anti-Tampias` marked `Saran`) plus a live exterior paint comparison toggle (`Cat 3D Gelap` vs `Saran Adem`).
+
+### House Switcher Visual Hierarchy (R-29, R-31)
+- Active house segment uses solid ink (`--text-primary` background with `--bg-surface` ink, 15:1+ contrast) instead of `--accent`, keeping terracotta `--accent` reserved strictly for the active thermal scenario and recommended solution marker.
+- Phone (`< 640px`): compact 2-row header (title + actions row, then 44px segmented house switcher). When Rumah Bekasi is active, a 44px `Cat: 3D Gelap / Saran Adem` toggle sits at bottom-left of the 3D stage opposite `Jeda` at bottom-right.
+- Tablet Portrait (`640px - 1023px`): single-row header via `display: contents` on `.header-top-row` placing Brand left, Switcher center, Theme right.
+- Landscape Tablet & Desktop (`>= 1024px`): stacked inside the side inspector header directly above the scenario tabs.
+
+## Rumah Bekasi Coordinate & Architectural Contract (1 unit = 1 meter)
+- `+Z` = Depan / Timur (Carport Alderon + tree cutout, Foyer, Kamar Utama glass facade, morning sun)
+- `-Z` = Belakang / Barat (Dapur, 4.2m open backyard, Lt 2 rear corridor window, 14 m2 Dak Beton Toren + 3 Outdoor AC, bordering empty lot + irrigation canal & rice fields / kali irigasi sawah, harsh afternoon sun + cool evening breeze)
+- `+X` = Kiri saat di dalam hadap depan (= sisi kanan denah 2D) / Utara (Teras depan, stepping-stone corridor, Void Tengah, North 70cm Void, Kamar Anak 01 & 02; borders 1-story neighbor full depth so Lt 2 North wall stands exposed)
+- `-X` = Kanan saat di dalam hadap depan (= sisi kiri denah 2D) / Selatan (Gudang, 20-step staircase, Toilet Utama; borders 2-story neighbor full depth so South wall is fully shaded)
+- Lt 1 (`y = 0.00..3.60`, ceiling `3.15`): non-AC Living + Dining + Kitchen cooled by 2 large ceiling fans (`(-0.05, 3.05, -0.35)` and `(-1.10, 3.05, -4.65)`).
+- Lt 2 (`y = 3.60..6.75`, monopitch UPVC roof `7.35..8.45`, Dak Toren `6.90`): 3 AC-equipped bedrooms (Kamar Utama primary activity, Kamar Anak 01 & 02), Toilet Utama, Toilet Lt 2, stairwell corridor with West `1200x1500` window.
+
 ## Module Interface Contract
 
-1. `src/scenarios.js` exports:
-   - `SCENARIOS`: Array of 5 scenario objects (`0..4`) with `{ id, index, shortLabel, mobileLabel, title, statusTag, isRecommended, summary, costEstimate: { range, basisNote, items, runningCost }, pointsTitle, points, tradeoff, cameraPreset }`.
+Each house lives in `src/houses/<id>/` and exposes the same three modules, loaded on demand by `src/houses/registry.js`. The Klender contract below is the baseline. Bekasi follows it with 5 scenarios (`0..4`) and adds `setPaintPalette('original3d' | 'recommended')` on both the house model and the simulation, plus `update(deltaSeconds)` on the house model to spin the 2 Lt 1 ceiling fans. `main.js` feature-detects both, so Klender needs neither.
+
+1. `src/houses/klender/scenarios.js` exports:
+   - `SCENARIOS`: Array of 6 scenario objects (`0..5`) with `{ id, index, shortLabel, mobileLabel, title, statusTag, isRecommended, summary, costEstimate: { range, basisNote, items, runningCost }, pointsTitle, points, tradeoff, cameraPreset }`.
      - `0` (`current`): `Masalah` / Kondisi Sekarang: Panas Terjebak (`overview`)
      - `1` (`level1`): `Lv 1: Kipas` / Tanpa Bobok: Kipas Push-Pull (`floor2Pocket`)
      - `2` (`level2`): `Lv 2: Exhaust` / Exhaust Plafon, Ducting, Foil Atap & Turbin (`bedroomHotspot`)
      - `3` (`level3`): `Lv 3: Renovasi` / Ganti Atap Depan & Cerobong Stack Vent (`sideXray`)
      - `4` (`level4`): `Lv 4: Aman Bocor` / Ducting Tembok Belakang & Foil Atas Plafon (`isRecommended: true`, `rearExhaust`)
+     - `5` (`level5`): `Lv 5: Foil Plafon` / Insulasi Foil Atas Plafon Saja (`bedroomHotspot`)
    - `CAMERA_PRESETS`: `{ overview, bedroomHotspot, floor2Pocket, rearExhaust, sideXray }` each with `{ id, label, position: [x,y,z], target: [x,y,z] }`.
    - `SUN_TIMES`: `{ morning, midday, afternoon }` each with `{ id, label, timeLabel, direction: [x,y,z], color, intensity, heatNote }`.
 
-2. `src/houseModel.js` exports:
+2. `src/houses/klender/houseModel.js` exports:
    - `createHouseModel(THREE)` returning `{ group, layers: { roof, ceiling, floor2, floor1, context, labels }, setLayerVisibility(name, visible), setXRayMode(enabled), applyScenarioStructure(scenarioIndex), setTheme(isDark), getRoomAnchors() }`.
    - `applyScenarioStructure(scenarioIndex)` (`0..4`):
      - `0`: Raw metal front roof (uninsulated, highlighted hot tint), normal West/South walls, Lt 1 main door closed, attic sealed.
@@ -127,7 +149,7 @@ Right-handed Three.js coordinate system (`+Y` up).
      - `3`: Original Lv 3 unchanged: transforms front roof section from thin metal sheet into matching insulated clay/UPVC tiles + opens structural jack-roof / vented skylight stack chimney over rear stairwell (`x: -1.0 .. +0.5, z: -5.3 .. -3.9`).
      - `4`: New leak-safe Lv 4 (`Aman Bocor`): leaves front metal roof and side gutters completely untouched (0 roof penetrations), places foil insulation flat on top of gypsum ceiling (installed via manhole), and routes exhaust outlets through the vertical rear wall / sopi-sopi gable above the rear dak toren.
 
-3. `src/simulation.js` exports:
+3. `src/houses/klender/simulation.js` exports:
    - `createAirflowSimulation(THREE, scene)` returning `{ group, setScenario(scenarioIndex), setSunTime(sunKey), setPaused(paused), setTheme(isDark), setVisible(visible), update(deltaSeconds) }`.
    - Handles:
      - 420+ smoothly moving airflow particles (color-coded cool blue -> warm amber -> hot red) with realistic 3D streamlines across scenarios `0..4`.

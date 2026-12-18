@@ -1,4 +1,4 @@
-import { SCENARIOS, CAMERA_PRESETS, SUN_TIMES } from './scenarios.js';
+import { HOUSES, HOUSE_ORDER, resolveHouseIdFromUrl } from './houses/registry.js';
 
 const BUILDING_LAYERS = ['roof', 'ceiling', 'floor2', 'floor1'];
 const ALL_LAYERS = ['roof', 'ceiling', 'floor2', 'floor1', 'context', 'labels'];
@@ -11,6 +11,11 @@ const dom = {
   root: document.documentElement,
   canvasMount: document.getElementById('canvas-mount'),
   stageMain: document.getElementById('stage-main'),
+  stageCompass: document.getElementById('stage-compass'),
+  appDatum: document.getElementById('app-datum'),
+  datumDimensions: document.getElementById('datum-dimensions'),
+  datumElevation: document.getElementById('datum-elevation'),
+  houseSwitcher: document.getElementById('house-switcher'),
   btnThemeToggle: document.getElementById('btn-theme-toggle'),
   themeLabel: document.getElementById('theme-label'),
   iconThemeDark: document.getElementById('icon-theme-dark'),
@@ -28,10 +33,18 @@ const dom = {
   solarTimeDatum: document.getElementById('solar-time-datum'),
   solarTimeMobileDatum: document.getElementById('solar-time-mobile-datum'),
   solarNoteText: document.getElementById('solar-note-text'),
+  legendList: document.getElementById('legend-list'),
   cameraDesktop: document.getElementById('camera-presets-desktop'),
   cameraMobile: document.getElementById('camera-presets-mobile'),
   sunDesktop: document.getElementById('sun-times-desktop'),
   sunMobile: document.getElementById('sun-times-mobile'),
+  paintControlBlock: document.getElementById('paint-control-block'),
+  paintButtons: [...document.querySelectorAll('[data-paint-palette]')],
+  paintHelperText: document.getElementById('paint-helper-text'),
+  btnPaintMobile: document.getElementById('btn-paint-mobile'),
+  mobilePaintSwatch: document.getElementById('mobile-paint-swatch'),
+  mobilePaintLabel: document.getElementById('mobile-paint-label'),
+  shortcutMaxKey: document.getElementById('shortcut-max-key'),
   playButtons: [
     document.getElementById('btn-play-desktop'),
     document.getElementById('btn-play-mobile'),
@@ -41,18 +54,38 @@ const dom = {
   btnShowAllLayers: document.getElementById('btn-show-all-layers'),
   layerCheckboxes: [...document.querySelectorAll('[data-layer]')],
   stateLoading: document.getElementById('state-loading'),
+  loadingTitle: document.getElementById('loading-title'),
+  loadingSub: document.getElementById('loading-sub'),
   stateEmptyLayers: document.getElementById('state-empty-layers'),
   stateError: document.getElementById('state-error'),
   errorReason: document.getElementById('error-reason'),
   btnRetry3d: document.getElementById('btn-retry-3d'),
+  fallbackIntro: document.getElementById('fallback-intro'),
   errorFallbackScenarios: document.getElementById('error-fallback-scenarios'),
   srAnnouncer: document.getElementById('sr-announcer'),
 };
 
+const perHouseState = {
+  klender: {
+    scenarioIndex: 0,
+    cameraPreset: 'overview',
+    sunTime: 'afternoon',
+    paintPalette: null,
+  },
+  bekasi: {
+    scenarioIndex: 0,
+    cameraPreset: 'overview',
+    sunTime: 'afternoon',
+    paintPalette: 'original3d',
+  },
+};
+
 const state = {
+  houseId: resolveHouseIdFromUrl(),
   scenarioIndex: 0,
   cameraPreset: 'overview',
   sunTime: 'afternoon',
+  paintPalette: 'original3d',
   isPaused: REDUCED_MOTION_MEDIA.matches,
   isDark: readSavedTheme() === 'dark',
   xrayEnabled: true,
@@ -70,7 +103,19 @@ const state = {
   releaseFocusTrap: null,
 };
 
+let activeData = {
+  SCENARIOS: [],
+  CAMERA_PRESETS: {},
+  SUN_TIMES: {},
+};
+
 let sceneCtx = null;
+let loadToken = 0;
+let scenarioTabKeydownBound = false;
+
+function getHouseMeta(houseId = state.houseId) {
+  return HOUSES[houseId] || HOUSES.klender;
+}
 
 function readSavedTheme() {
   try {
@@ -85,6 +130,21 @@ function saveTheme(mode) {
     window.localStorage.setItem(THEME_STORAGE_KEY, mode);
   } catch {
     // Ignore storage failures in restricted browser modes.
+  }
+}
+
+function syncUrlWithHouse(houseId, { push = false } = {}) {
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('house');
+    if (houseId === 'klender' && !url.searchParams.has('rumah')) {
+      return;
+    }
+    url.searchParams.set('rumah', houseId);
+    const fn = push ? 'pushState' : 'replaceState';
+    window.history[fn]({ houseId }, '', url.toString());
+  } catch {
+    // Ignore history errors on file:// or restricted origins.
   }
 }
 
@@ -107,12 +167,153 @@ function createEl(tag, className, text) {
   return el;
 }
 
-function buildScenarioTabs() {
-  dom.scenarioTablist.textContent = '';
+function buildHouseSwitcher() {
+  if (!dom.houseSwitcher) return;
+  dom.houseSwitcher.textContent = '';
 
-  SCENARIOS.forEach((scenario, idx) => {
+  HOUSE_ORDER.forEach((id) => {
+    const house = HOUSES[id];
+    const btn = createEl('button', 'house-switch-btn');
+    btn.type = 'button';
+    btn.dataset.houseId = house.id;
+    btn.setAttribute('aria-pressed', String(house.id === state.houseId));
+
+    const name = createEl('span', 'house-switch-name', house.shortName);
+    const meta = createEl('span', 'house-switch-meta', house.statusBadge);
+    btn.append(name, meta);
+
+    btn.addEventListener('click', () => {
+      if (state.houseId !== house.id) {
+        switchHouse(house.id, { updateHistory: true });
+      }
+    });
+
+    dom.houseSwitcher.appendChild(btn);
+  });
+}
+
+function syncHouseSwitcherUI() {
+  if (!dom.houseSwitcher) return;
+  dom.houseSwitcher.querySelectorAll('[data-house-id]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.houseId === state.houseId));
+  });
+}
+
+function syncHouseChromeUI() {
+  const house = getHouseMeta();
+
+  document.title = house.pageTitle;
+  dom.datumDimensions.textContent = house.datumDimensions;
+  dom.datumElevation.textContent = house.datumElevation;
+  dom.appDatum.setAttribute('aria-label', house.datumAriaLabel);
+  dom.canvasMount.setAttribute('aria-label', house.canvasAriaLabel);
+  dom.loadingTitle.textContent = `Memuat model 3D ${house.fullName}...`;
+  dom.loadingSub.textContent = house.loadingSub;
+  if (dom.shortcutMaxKey) {
+    dom.shortcutMaxKey.textContent = String(house.scenarioCount);
+  }
+
+  dom.stageCompass.textContent = '';
+  house.compass.forEach((item) => {
+    const cls = item.hideNarrow ? 'compass-datum compass-datum-secondary' : 'compass-datum';
+    const span = createEl('span', cls);
+    const strong = createEl('strong', '', item.dir);
+    span.append(strong, document.createTextNode(` ${item.label}`));
+    dom.stageCompass.appendChild(span);
+  });
+
+  dom.legendList.textContent = '';
+  house.legend.forEach((entry) => {
+    const li = createEl('li', 'legend-item');
+    const swatch = createEl('span', `legend-swatch ${entry.swatch}`);
+    swatch.setAttribute('aria-hidden', 'true');
+    const copy = createEl('div', 'legend-copy');
+    const name = createEl('span', 'legend-name', entry.name);
+    const desc = createEl('span', 'legend-desc', entry.desc);
+    copy.append(name, desc);
+    li.append(swatch, copy);
+    dom.legendList.appendChild(li);
+  });
+
+  const showPaint = Boolean(house.supportsPaintToggle);
+  dom.paintControlBlock.hidden = !showPaint;
+  dom.btnPaintMobile.hidden = !showPaint;
+
+  syncHouseSwitcherUI();
+  syncPaintUI();
+}
+
+function syncPaintUI() {
+  const house = getHouseMeta();
+  if (!house.supportsPaintToggle) return;
+
+  const isRecommended = state.paintPalette === 'recommended';
+
+  dom.paintButtons.forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.paintPalette === state.paintPalette));
+  });
+
+  if (dom.paintHelperText) {
+    dom.paintHelperText.textContent = isRecommended
+      ? 'Cat terang reflektif (putih gading / abu muda) memantulkan radiasi sore Barat dan siang Utara sambil tetap mempertahankan aksen kayu WPC.'
+      : 'Palet abu gelap sesuai foto 3D menyerap radiasi matahari sore Barat dan siang Utara lebih kuat dibanding cat terang reflektif.';
+  }
+
+  if (dom.btnPaintMobile) {
+    dom.btnPaintMobile.setAttribute('aria-pressed', String(isRecommended));
+    dom.btnPaintMobile.setAttribute(
+      'aria-label',
+      isRecommended
+        ? 'Cat eksterior saat ini Saran Adem. Ketuk untuk bandingkan dengan Cat 3D Gelap'
+        : 'Cat eksterior saat ini Cat 3D Gelap. Ketuk untuk bandingkan dengan Saran Adem'
+    );
+  }
+  if (dom.mobilePaintSwatch) {
+    dom.mobilePaintSwatch.classList.toggle('paint-swatch-light', isRecommended);
+    dom.mobilePaintSwatch.classList.toggle('paint-swatch-dark', !isRecommended);
+  }
+  if (dom.mobilePaintLabel) {
+    dom.mobilePaintLabel.textContent = isRecommended ? 'Cat: Saran Adem' : 'Cat: 3D Gelap';
+  }
+}
+
+function setPaintPalette(mode, { announceChange = true } = {}) {
+  const house = getHouseMeta();
+  if (!house.supportsPaintToggle) return;
+
+  const normalized = mode === 'recommended' ? 'recommended' : 'original3d';
+  state.paintPalette = normalized;
+  perHouseState[state.houseId].paintPalette = normalized;
+  syncPaintUI();
+
+  if (sceneCtx) {
+    if (sceneCtx.houseModel && typeof sceneCtx.houseModel.setPaintPalette === 'function') {
+      sceneCtx.houseModel.setPaintPalette(normalized);
+    }
+    if (sceneCtx.simulation && typeof sceneCtx.simulation.setPaintPalette === 'function') {
+      sceneCtx.simulation.setPaintPalette(normalized);
+    }
+  }
+
+  if (announceChange) {
+    announce(
+      normalized === 'recommended'
+        ? 'Warna cat eksterior: Saran Adem (terang reflektif)'
+        : 'Warna cat eksterior: Sesuai 3D (abu gelap)'
+    );
+  }
+}
+
+function buildScenarioTabs() {
+  const house = getHouseMeta();
+  const scenarios = activeData.SCENARIOS;
+  dom.scenarioTablist.textContent = '';
+  dom.scenarioTablist.dataset.count = String(scenarios.length);
+
+  scenarios.forEach((scenario, idx) => {
     const classNames = ['scenario-tab'];
     if (scenario.isRecommended) classNames.push('scenario-tab-recommended');
+    if (house.useBaselineSpan && idx === 0) classNames.push('scenario-tab-baseline');
 
     const btn = createEl('button', classNames.join(' '));
     btn.type = 'button';
@@ -141,36 +342,43 @@ function buildScenarioTabs() {
 
     btn.append(meta, document.createTextNode(' '), labelMobile, labelFull);
 
+    if (house.useBaselineSpan && idx === 0) {
+      btn.appendChild(createEl('span', 'scenario-tab-baseline-note', 'Baseline Prediksi'));
+    }
+
     btn.addEventListener('click', () => selectScenario(idx, { moveCamera: true }));
     dom.scenarioTablist.appendChild(btn);
   });
 
-  dom.scenarioTablist.addEventListener('keydown', (event) => {
-    const tabs = [...dom.scenarioTablist.querySelectorAll('[role="tab"]')];
-    const current = tabs.indexOf(document.activeElement);
-    if (current === -1) return;
+  if (!scenarioTabKeydownBound) {
+    scenarioTabKeydownBound = true;
+    dom.scenarioTablist.addEventListener('keydown', (event) => {
+      const tabs = [...dom.scenarioTablist.querySelectorAll('[role="tab"]')];
+      const current = tabs.indexOf(document.activeElement);
+      if (current === -1) return;
 
-    let next = current;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      next = (current + 1) % tabs.length;
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      next = (current - 1 + tabs.length) % tabs.length;
-    } else if (event.key === 'Home') {
-      next = 0;
-    } else if (event.key === 'End') {
-      next = tabs.length - 1;
-    } else {
-      return;
-    }
+      let next = current;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+        next = (current + 1) % tabs.length;
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+        next = (current - 1 + tabs.length) % tabs.length;
+      } else if (event.key === 'Home') {
+        next = 0;
+      } else if (event.key === 'End') {
+        next = tabs.length - 1;
+      } else {
+        return;
+      }
 
-    event.preventDefault();
-    tabs[next].focus();
-    selectScenario(next, { moveCamera: true });
-  });
+      event.preventDefault();
+      tabs[next].focus();
+      selectScenario(next, { moveCamera: true });
+    });
+  }
 }
 
 function buildCameraControls() {
-  const presets = Object.values(CAMERA_PRESETS);
+  const presets = Object.values(activeData.CAMERA_PRESETS);
   dom.cameraDesktop.textContent = '';
   dom.cameraMobile.textContent = '';
 
@@ -195,7 +403,7 @@ function buildCameraControls() {
 }
 
 function buildSunControls() {
-  const times = Object.values(SUN_TIMES);
+  const times = Object.values(activeData.SUN_TIMES);
   dom.sunDesktop.textContent = '';
   dom.sunMobile.textContent = '';
 
@@ -266,6 +474,8 @@ function buildCostEstimateBlock(costEstimate, { headingTag = 'h3', isFallback = 
 }
 
 function renderScenarioExplanation(scenario) {
+  if (!scenario) return;
+  const totalCount = activeData.SCENARIOS.length;
   dom.scenarioContent.textContent = '';
 
   const metaRow = createEl('div', 'scenario-meta-row');
@@ -273,7 +483,7 @@ function renderScenarioExplanation(scenario) {
   const indexDatum = createEl(
     'span',
     'scenario-index-datum',
-    `${formatIndex(scenario.index)} / ${formatIndex(SCENARIOS.length - 1)}`
+    `${formatIndex(scenario.index)} / ${formatIndex(totalCount - 1)}`
   );
   metaRow.append(statusTag, indexDatum);
 
@@ -308,14 +518,18 @@ function renderScenarioExplanation(scenario) {
     dom.mobileScenarioRec.textContent = scenario.isRecommended ? scenario.statusTag : '';
     dom.mobileScenarioRec.hidden = !scenario.isRecommended;
   }
-  dom.sheetScenarioDatum.textContent = `${formatIndex(scenario.index)} / ${formatIndex(SCENARIOS.length - 1)}`;
+  dom.sheetScenarioDatum.textContent = `${formatIndex(scenario.index)} / ${formatIndex(totalCount - 1)}`;
   dom.explanationPanel.setAttribute('aria-labelledby', `tab-scenario-${scenario.index}`);
 }
 
 function renderErrorFallbackScenarios() {
+  const house = getHouseMeta();
+  if (dom.fallbackIntro) {
+    dom.fallbackIntro.textContent = `Ringkasan diagnosis ${house.fullName}, seluruh tingkat solusi, dan estimasi biaya tetap tersedia lengkap di bawah ini:`;
+  }
   dom.errorFallbackScenarios.textContent = '';
 
-  SCENARIOS.forEach((scenario) => {
+  activeData.SCENARIOS.forEach((scenario) => {
     const article = createEl('article', 'fallback-card');
     const head = createEl('div', 'fallback-card-head');
     const title = createEl('h3', 'fallback-card-title', scenario.title);
@@ -344,7 +558,8 @@ function renderErrorFallbackScenarios() {
 }
 
 function syncSunUI() {
-  const sun = SUN_TIMES[state.sunTime] || SUN_TIMES.afternoon;
+  const sun = activeData.SUN_TIMES[state.sunTime] || activeData.SUN_TIMES.afternoon;
+  if (!sun) return;
   document.querySelectorAll('[data-sun-time]').forEach((btn) => {
     btn.setAttribute('aria-pressed', String(btn.dataset.sunTime === state.sunTime));
   });
@@ -413,9 +628,13 @@ function setXRay(enabled, { automatic = false } = {}) {
 }
 
 function selectScenario(index, { moveCamera = true } = {}) {
-  const clamped = Math.max(0, Math.min(SCENARIOS.length - 1, Number(index) || 0));
+  const scenarios = activeData.SCENARIOS;
+  if (scenarios.length === 0) return;
+
+  const clamped = Math.max(0, Math.min(scenarios.length - 1, Number(index) || 0));
   state.scenarioIndex = clamped;
-  const scenario = SCENARIOS[clamped];
+  perHouseState[state.houseId].scenarioIndex = clamped;
+  const scenario = scenarios[clamped];
 
   dom.scenarioTablist.querySelectorAll('[role="tab"]').forEach((tab, idx) => {
     const active = idx === clamped;
@@ -425,12 +644,20 @@ function selectScenario(index, { moveCamera = true } = {}) {
 
   renderScenarioExplanation(scenario);
 
-  if (sceneCtx) {
-    sceneCtx.houseModel.applyScenarioStructure(clamped);
-    sceneCtx.simulation.setScenario(clamped);
+  if (getHouseMeta().supportsPaintToggle && scenario.defaultPaint) {
+    setPaintPalette(scenario.defaultPaint, { announceChange: false });
   }
 
-  if (moveCamera && scenario.cameraPreset && CAMERA_PRESETS[scenario.cameraPreset]) {
+  if (sceneCtx) {
+    if (sceneCtx.houseModel) {
+      sceneCtx.houseModel.applyScenarioStructure(clamped);
+    }
+    if (sceneCtx.simulation) {
+      sceneCtx.simulation.setScenario(clamped);
+    }
+  }
+
+  if (moveCamera && scenario.cameraPreset && activeData.CAMERA_PRESETS[scenario.cameraPreset]) {
     selectCameraPreset(scenario.cameraPreset, { silent: true, allowAutoXray: false });
   }
 
@@ -441,10 +668,11 @@ function selectCameraPreset(
   presetId,
   { silent = false, instant = false, allowAutoXray = true } = {}
 ) {
-  const preset = CAMERA_PRESETS[presetId];
+  const preset = activeData.CAMERA_PRESETS[presetId];
   if (!preset) return;
 
   state.cameraPreset = preset.id;
+  perHouseState[state.houseId].cameraPreset = preset.id;
   syncCameraUI();
 
   if (preset.id === 'sideXray') {
@@ -465,16 +693,19 @@ function selectCameraPreset(
 }
 
 function selectSunTime(sunKey) {
-  if (!SUN_TIMES[sunKey]) return;
+  if (!activeData.SUN_TIMES[sunKey]) return;
   state.sunTime = sunKey;
+  perHouseState[state.houseId].sunTime = sunKey;
   syncSunUI();
 
   if (sceneCtx) {
     applySceneSun(sunKey);
-    sceneCtx.simulation.setSunTime(sunKey);
+    if (sceneCtx.simulation) {
+      sceneCtx.simulation.setSunTime(sunKey);
+    }
   }
 
-  const sun = SUN_TIMES[sunKey];
+  const sun = activeData.SUN_TIMES[sunKey];
   announce(`Waktu matahari: ${sun.label}, ${sun.timeLabel}`);
 }
 
@@ -494,8 +725,8 @@ function toggleTheme() {
 
   if (sceneCtx) {
     applySceneTheme(state.isDark);
-    sceneCtx.houseModel.setTheme(state.isDark);
-    sceneCtx.simulation.setTheme(state.isDark);
+    if (sceneCtx.houseModel) sceneCtx.houseModel.setTheme(state.isDark);
+    if (sceneCtx.simulation) sceneCtx.simulation.setTheme(state.isDark);
   }
 
   announce(state.isDark ? 'Tema gelap aktif' : 'Tema terang aktif');
@@ -632,7 +863,7 @@ function cancelCameraTransition() {
 }
 
 function transitionCameraTo(preset, instant = false) {
-  if (!sceneCtx) return;
+  if (!sceneCtx || !preset) return;
   const { THREE, camera, controls } = sceneCtx;
   const endPos = new THREE.Vector3(...preset.position);
   const endTarget = new THREE.Vector3(...preset.target);
@@ -685,12 +916,38 @@ function applySceneTheme(isDark) {
 function applySceneSun(sunKey) {
   if (!sceneCtx) return;
   const { THREE, lights } = sceneCtx;
-  const sun = SUN_TIMES[sunKey] || SUN_TIMES.afternoon;
-  const dir = new THREE.Vector3(...sun.direction).normalize().multiplyScalar(24);
+  const sun = activeData.SUN_TIMES[sunKey] || activeData.SUN_TIMES.afternoon;
+  if (!sun) return;
+
+  const cfg = getHouseMeta().sceneConfig;
+  const dir = new THREE.Vector3(...sun.direction).normalize().multiplyScalar(cfg.sunDistance);
 
   lights.sun.position.set(dir.x, Math.max(dir.y, 7.5), dir.z - 0.5);
   lights.sun.color.setHex(sun.color);
   lights.sun.intensity = state.isDark ? sun.intensity * 0.84 : sun.intensity;
+}
+
+function applyHouseSceneConfig() {
+  if (!sceneCtx) return;
+  const { scene, controls, lights } = sceneCtx;
+  const cfg = getHouseMeta().sceneConfig;
+
+  if (scene.fog) {
+    scene.fog.near = cfg.fogNear;
+    scene.fog.far = cfg.fogFar;
+  }
+
+  controls.minDistance = cfg.minDistance;
+  controls.maxDistance = cfg.maxDistance;
+
+  lights.sun.shadow.camera.left = -cfg.shadowExtent;
+  lights.sun.shadow.camera.right = cfg.shadowExtent;
+  lights.sun.shadow.camera.top = cfg.shadowExtent;
+  lights.sun.shadow.camera.bottom = -cfg.shadowExtent;
+  lights.sun.shadow.camera.far = cfg.shadowFar;
+  lights.sun.shadow.camera.updateProjectionMatrix();
+  lights.sun.target.position.set(...cfg.sunTarget);
+  lights.sun.target.updateMatrixWorld();
 }
 
 function resizeRenderer() {
@@ -708,8 +965,52 @@ function resizeRenderer() {
   sceneCtx.renderer.setSize(width, height, false);
 }
 
+function disposeObjectTree(rootObj) {
+  if (!rootObj) return;
+  const geometries = new Set();
+  const materials = new Set();
+  const textures = new Set();
+
+  rootObj.traverse((node) => {
+    if (node.geometry) geometries.add(node.geometry);
+    if (node.material) {
+      const mats = Array.isArray(node.material) ? node.material : [node.material];
+      mats.forEach((mat) => {
+        if (!mat) return;
+        materials.add(mat);
+        for (const value of Object.values(mat)) {
+          if (value && value.isTexture) textures.add(value);
+        }
+      });
+    }
+  });
+
+  geometries.forEach((g) => g.dispose());
+  textures.forEach((t) => t.dispose());
+  materials.forEach((m) => m.dispose());
+}
+
+function clearActiveHouseFromScene() {
+  if (!sceneCtx) return;
+  const { scene } = sceneCtx;
+
+  if (sceneCtx.houseModel && sceneCtx.houseModel.group) {
+    scene.remove(sceneCtx.houseModel.group);
+    disposeObjectTree(sceneCtx.houseModel.group);
+    sceneCtx.houseModel = null;
+  }
+
+  if (sceneCtx.simulation && sceneCtx.simulation.group) {
+    scene.remove(sceneCtx.simulation.group);
+    disposeObjectTree(sceneCtx.simulation.group);
+    sceneCtx.simulation = null;
+  }
+}
+
 function disposeScene() {
   if (!sceneCtx) return;
+  clearActiveHouseFromScene();
+
   if (sceneCtx.rafId !== null) {
     cancelAnimationFrame(sceneCtx.rafId);
   }
@@ -750,122 +1051,226 @@ function supportsWebGL() {
   }
 }
 
-async function init3D() {
-  disposeScene();
+async function ensureRendererReady() {
+  if (sceneCtx) return sceneCtx;
+
+  const [THREE, controlsMod] = await Promise.all([
+    import('three'),
+    import('three/addons/controls/OrbitControls.js'),
+  ]);
+  const { OrbitControls } = controlsMod;
+
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference: 'high-performance',
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
+  if ('SRGBColorSpace' in THREE) {
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+  }
+
+  dom.canvasMount.textContent = '';
+  dom.canvasMount.appendChild(renderer.domElement);
+
+  renderer.domElement.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    showErrorState('Konteks WebGL terputus oleh sistem grafis perangkat.');
+  });
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xefece4, 30, 74);
+
+  const width = dom.canvasMount.clientWidth || window.innerWidth;
+  const height = dom.canvasMount.clientHeight || window.innerHeight;
+  const camera = new THREE.PerspectiveCamera(42, width / height, 0.2, 160);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 4.5;
+  controls.maxDistance = 32;
+  controls.maxPolarAngle = Math.PI * 0.495;
+  controls.touches = {
+    ONE: THREE.TOUCH.ROTATE,
+    TWO: THREE.TOUCH.DOLLY_PAN,
+  };
+  controls.addEventListener('start', cancelCameraTransition);
+
+  const hemiLight = new THREE.HemisphereLight(0xfffaf0, 0xc8bca8, 0.95);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xffa657, 1.45);
+  sunLight.castShadow = true;
+  const shadowSize = MOBILE_MEDIA.matches ? 1024 : 2048;
+  sunLight.shadow.mapSize.set(shadowSize, shadowSize);
+  sunLight.shadow.camera.near = 2;
+  sunLight.shadow.camera.far = 55;
+  sunLight.shadow.camera.left = -13;
+  sunLight.shadow.camera.right = 13;
+  sunLight.shadow.camera.top = 13;
+  sunLight.shadow.camera.bottom = -13;
+  sunLight.shadow.bias = -0.0005;
+  sunLight.shadow.normalBias = 0.03;
+  sunLight.target.position.set(0, 3.2, -0.5);
+  scene.add(sunLight, sunLight.target);
+
+  const fillLight = new THREE.DirectionalLight(0xdce8f4, 0.38);
+  fillLight.position.set(-10, 8, -10);
+  scene.add(fillLight);
+
+  sceneCtx = {
+    THREE,
+    renderer,
+    scene,
+    camera,
+    controls,
+    houseModel: null,
+    simulation: null,
+    lights: { hemi: hemiLight, sun: sunLight, fill: fillLight },
+    resizeObserver: null,
+    rafId: null,
+    cameraTransition: null,
+    clock: new THREE.Clock(),
+  };
+
+  resizeRenderer();
+  const resizeObserver = new ResizeObserver(() => resizeRenderer());
+  resizeObserver.observe(dom.canvasMount);
+  sceneCtx.resizeObserver = resizeObserver;
+
+  const animate = () => {
+    if (!sceneCtx) return;
+    sceneCtx.rafId = requestAnimationFrame(animate);
+    if (document.hidden) return;
+
+    const dt = Math.min(sceneCtx.clock.getDelta(), 0.05);
+
+    if (sceneCtx.cameraTransition) {
+      const tr = sceneCtx.cameraTransition;
+      tr.elapsed += dt;
+      const progress = Math.min(tr.elapsed / tr.duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+
+      camera.position.lerpVectors(tr.startPos, tr.endPos, eased);
+      controls.target.lerpVectors(tr.startTarget, tr.endTarget, eased);
+
+      if (progress >= 1) {
+        sceneCtx.cameraTransition = null;
+      }
+    }
+
+    controls.update();
+    if (!state.isPaused && sceneCtx.houseModel && typeof sceneCtx.houseModel.update === 'function') {
+      sceneCtx.houseModel.update(dt);
+    }
+    if (sceneCtx.simulation) {
+      sceneCtx.simulation.update(dt);
+    }
+    renderer.render(scene, camera);
+  };
+
+  animate();
+  return sceneCtx;
+}
+
+async function mountActiveHouse({ instantCamera = true } = {}) {
+  const token = ++loadToken;
+  const house = getHouseMeta();
+  const saved = perHouseState[house.id];
+
+  state.scenarioIndex = saved.scenarioIndex;
+  state.cameraPreset = saved.cameraPreset;
+  state.sunTime = saved.sunTime;
+  state.paintPalette = saved.paintPalette || 'original3d';
+  state.xrayAutoEnabledBySideView = false;
+
+  syncHouseChromeUI();
   dom.stateError.hidden = true;
   dom.stateLoading.hidden = false;
 
   if (!supportsWebGL()) {
-    showErrorState(
-      'WebGL tidak aktif atau tidak didukung pada browser dan perangkat ini.'
-    );
+    try {
+      const scenMod = await house.loadScenariosOnly();
+      if (token !== loadToken) return;
+      activeData = {
+        SCENARIOS: scenMod.SCENARIOS,
+        CAMERA_PRESETS: scenMod.CAMERA_PRESETS,
+        SUN_TIMES: scenMod.SUN_TIMES,
+      };
+      buildScenarioTabs();
+      buildCameraControls();
+      buildSunControls();
+      renderScenarioExplanation(activeData.SCENARIOS[state.scenarioIndex]);
+      syncSunUI();
+      syncCameraUI();
+      renderErrorFallbackScenarios();
+    } catch {
+      // Keep fallback box visible even if scenario module fails.
+    }
+    showErrorState('WebGL tidak aktif atau tidak didukung pada browser dan perangkat ini.');
     return;
   }
 
   try {
-    const [THREE, controlsMod, houseMod, simMod] = await Promise.all([
-      import('three'),
-      import('three/addons/controls/OrbitControls.js'),
-      import('./houseModel.js'),
-      import('./simulation.js'),
-    ]);
+    const [ctx, mod] = await Promise.all([ensureRendererReady(), house.loadModules()]);
+    if (token !== loadToken) return;
 
-    const { OrbitControls } = controlsMod;
-    const { createHouseModel } = houseMod;
-    const { createAirflowSimulation } = simMod;
+    activeData = {
+      SCENARIOS: mod.SCENARIOS,
+      CAMERA_PRESETS: mod.CAMERA_PRESETS,
+      SUN_TIMES: mod.SUN_TIMES,
+    };
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: 'high-performance',
-    });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.04;
-    if ('SRGBColorSpace' in THREE) {
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
+    state.scenarioIndex = Math.max(0, Math.min(activeData.SCENARIOS.length - 1, state.scenarioIndex));
+    if (!activeData.CAMERA_PRESETS[state.cameraPreset]) {
+      state.cameraPreset = Object.keys(activeData.CAMERA_PRESETS)[0];
+    }
+    if (!activeData.SUN_TIMES[state.sunTime]) {
+      state.sunTime = 'afternoon';
     }
 
-    dom.canvasMount.textContent = '';
-    dom.canvasMount.appendChild(renderer.domElement);
+    buildScenarioTabs();
+    buildCameraControls();
+    buildSunControls();
+    renderErrorFallbackScenarios();
+    renderScenarioExplanation(activeData.SCENARIOS[state.scenarioIndex]);
+    syncSunUI();
+    syncCameraUI();
+    syncPaintUI();
 
-    renderer.domElement.addEventListener('webglcontextlost', (event) => {
-      event.preventDefault();
-      showErrorState('Konteks WebGL terputus oleh sistem grafis perangkat.');
-    });
+    clearActiveHouseFromScene();
+    applyHouseSceneConfig();
 
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0xefece4, 30, 74);
-
-    const width = dom.canvasMount.clientWidth || window.innerWidth;
-    const height = dom.canvasMount.clientHeight || window.innerHeight;
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.2, 120);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
-    controls.minDistance = 4.5;
-    controls.maxDistance = 32;
-    controls.maxPolarAngle = Math.PI * 0.495;
-    controls.touches = {
-      ONE: THREE.TOUCH.ROTATE,
-      TWO: THREE.TOUCH.DOLLY_PAN,
-    };
-    controls.addEventListener('start', cancelCameraTransition);
-
-    const hemiLight = new THREE.HemisphereLight(0xfffaf0, 0xc8bca8, 0.95);
-    scene.add(hemiLight);
-
-    const sunLight = new THREE.DirectionalLight(0xffa657, 1.45);
-    sunLight.castShadow = true;
-    const shadowSize = MOBILE_MEDIA.matches ? 1024 : 2048;
-    sunLight.shadow.mapSize.set(shadowSize, shadowSize);
-    sunLight.shadow.camera.near = 2;
-    sunLight.shadow.camera.far = 55;
-    sunLight.shadow.camera.left = -13;
-    sunLight.shadow.camera.right = 13;
-    sunLight.shadow.camera.top = 13;
-    sunLight.shadow.camera.bottom = -13;
-    sunLight.shadow.bias = -0.0005;
-    sunLight.shadow.normalBias = 0.03;
-    sunLight.target.position.set(0, 3.2, -0.5);
-    scene.add(sunLight, sunLight.target);
-
-    const fillLight = new THREE.DirectionalLight(0xdce8f4, 0.38);
-    fillLight.position.set(-10, 8, -10);
-    scene.add(fillLight);
-
-    const houseModel = createHouseModel(THREE);
+    const houseModel = mod.createHouseModel(ctx.THREE);
     if (houseModel.group && !houseModel.group.parent) {
-      scene.add(houseModel.group);
+      ctx.scene.add(houseModel.group);
     }
 
-    const simulation = createAirflowSimulation(THREE, scene);
+    const simulation = mod.createAirflowSimulation(ctx.THREE, ctx.scene);
     if (simulation.group && !simulation.group.parent) {
-      scene.add(simulation.group);
+      ctx.scene.add(simulation.group);
     }
 
-    sceneCtx = {
-      THREE,
-      renderer,
-      scene,
-      camera,
-      controls,
-      houseModel,
-      simulation,
-      lights: { hemi: hemiLight, sun: sunLight, fill: fillLight },
-      resizeObserver: null,
-      rafId: null,
-      cameraTransition: null,
-      clock: new THREE.Clock(),
-    };
+    ctx.houseModel = houseModel;
+    ctx.simulation = simulation;
 
     applySceneTheme(state.isDark);
     houseModel.setTheme(state.isDark);
     simulation.setTheme(state.isDark);
 
     houseModel.applyScenarioStructure(state.scenarioIndex);
+    if (house.supportsPaintToggle) {
+      if (typeof houseModel.setPaintPalette === 'function') {
+        houseModel.setPaintPalette(state.paintPalette);
+      }
+      if (typeof simulation.setPaintPalette === 'function') {
+        simulation.setPaintPalette(state.paintPalette);
+      }
+    }
     houseModel.setXRayMode(state.xrayEnabled);
     ALL_LAYERS.forEach((name) => {
       houseModel.setLayerVisibility(name, state.layers[name]);
@@ -877,50 +1282,43 @@ async function init3D() {
     simulation.update(0.016);
     simulation.setPaused(state.isPaused);
 
-    const initialPreset = CAMERA_PRESETS[state.cameraPreset] || CAMERA_PRESETS.overview;
-    transitionCameraTo(initialPreset, true);
-
-    resizeRenderer();
-    const resizeObserver = new ResizeObserver(() => resizeRenderer());
-    resizeObserver.observe(dom.canvasMount);
-    sceneCtx.resizeObserver = resizeObserver;
+    const initialPreset =
+      activeData.CAMERA_PRESETS[state.cameraPreset] || activeData.CAMERA_PRESETS.overview;
+    transitionCameraTo(initialPreset, instantCamera);
 
     dom.stateLoading.hidden = true;
     syncLayersUI();
-
-    const animate = () => {
-      if (!sceneCtx) return;
-      sceneCtx.rafId = requestAnimationFrame(animate);
-      if (document.hidden) return;
-
-      const dt = Math.min(sceneCtx.clock.getDelta(), 0.05);
-
-      if (sceneCtx.cameraTransition) {
-        const tr = sceneCtx.cameraTransition;
-        tr.elapsed += dt;
-        const progress = Math.min(tr.elapsed / tr.duration, 1);
-        const eased = 1 - Math.pow(1 - progress, 3);
-
-        camera.position.lerpVectors(tr.startPos, tr.endPos, eased);
-        controls.target.lerpVectors(tr.startTarget, tr.endTarget, eased);
-
-        if (progress >= 1) {
-          sceneCtx.cameraTransition = null;
-        }
-      }
-
-      controls.update();
-      simulation.update(dt);
-      renderer.render(scene, camera);
-    };
-
-    animate();
   } catch (err) {
+    if (token !== loadToken) return;
     console.error('Failed to initialize 3D scene:', err);
+    try {
+      const scenMod = await house.loadScenariosOnly();
+      activeData = {
+        SCENARIOS: scenMod.SCENARIOS,
+        CAMERA_PRESETS: scenMod.CAMERA_PRESETS,
+        SUN_TIMES: scenMod.SUN_TIMES,
+      };
+      renderErrorFallbackScenarios();
+    } catch {
+      // Ignore secondary fallback load failure.
+    }
     showErrorState(
       'Browser atau perangkat ini tidak mendukung WebGL, atau modul 3D gagal dimuat dari jaringan.'
     );
   }
+}
+
+async function switchHouse(nextHouseId, { updateHistory = true } = {}) {
+  if (!HOUSES[nextHouseId]) return;
+  if (state.activeSheet) {
+    closeSheet(false);
+  }
+  state.houseId = nextHouseId;
+  if (updateHistory) {
+    syncUrlWithHouse(nextHouseId, { push: false });
+  }
+  await mountActiveHouse({ instantCamera: true });
+  announce(`Beralih ke ${getHouseMeta().fullName}`);
 }
 
 function bindEvents() {
@@ -929,6 +1327,19 @@ function bindEvents() {
   dom.playButtons.forEach((btn) => {
     btn.addEventListener('click', togglePause);
   });
+
+  dom.paintButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setPaintPalette(btn.dataset.paintPalette);
+    });
+  });
+
+  if (dom.btnPaintMobile) {
+    dom.btnPaintMobile.addEventListener('click', () => {
+      const next = state.paintPalette === 'recommended' ? 'original3d' : 'recommended';
+      setPaintPalette(next);
+    });
+  }
 
   dom.toggleXray.addEventListener('change', (event) => {
     setXRay(event.target.checked, { automatic: false });
@@ -943,7 +1354,10 @@ function bindEvents() {
 
   dom.btnResetLayers.addEventListener('click', restoreAllLayers);
   dom.btnShowAllLayers.addEventListener('click', restoreAllLayers);
-  dom.btnRetry3d.addEventListener('click', () => init3D());
+  dom.btnRetry3d.addEventListener('click', () => {
+    disposeScene();
+    mountActiveHouse({ instantCamera: true });
+  });
 
   dom.btnOpenExplanation.addEventListener('click', () => {
     openSheet('explanation', dom.btnOpenExplanation);
@@ -971,6 +1385,13 @@ function bindEvents() {
     }
   });
 
+  window.addEventListener('popstate', () => {
+    const resolved = resolveHouseIdFromUrl();
+    if (resolved !== state.houseId) {
+      switchHouse(resolved, { updateHistory: false });
+    }
+  });
+
   document.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
 
@@ -989,9 +1410,9 @@ function bindEvents() {
 
     if (isEditable) return;
 
-    if (event.key >= '1' && event.key <= '6') {
+    if (event.key >= '1' && event.key <= '9') {
       const idx = Number(event.key) - 1;
-      if (idx < SCENARIOS.length) {
+      if (idx < activeData.SCENARIOS.length) {
         event.preventDefault();
         selectScenario(idx, { moveCamera: true });
       }
@@ -1024,22 +1445,14 @@ function bindEvents() {
 }
 
 function bootstrap() {
-  buildScenarioTabs();
-  buildCameraControls();
-  buildSunControls();
-  renderErrorFallbackScenarios();
-
+  buildHouseSwitcher();
   syncThemeUI();
   syncPlayUI();
-  syncSunUI();
-  syncCameraUI();
   syncXrayUI();
   syncLayersUI();
-  renderScenarioExplanation(SCENARIOS[state.scenarioIndex]);
   syncSheetInertForViewport();
-
   bindEvents();
-  init3D();
+  mountActiveHouse({ instantCamera: true });
 }
 
 bootstrap();

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta
     name="description"
-    content="Visualisasi 3D interaktif sirkulasi udara dan akumulasi panas pada rumah 2 lantai beserta perbandingan 5 tingkat solusi ventilasi, opsi aman bocor tanpa melubangi atap, foil atas plafon, dan estimasi biaya."
+    content="Visualisasi 3D interaktif sirkulasi udara, prediksi titik panas, dan estimasi biaya perbaikan untuk Rumah Klender (sudah jadi) serta Rumah Bekasi Kaliabang (sedang dibangun)."
   />
   <title>Sirkulasi Udara &amp; Panas Rumah 3D</title>
   <link
@@ -36,49 +36,53 @@
 
   <div class="app-shell">
     <header class="app-header">
-      <div class="brand-block">
-        <h1 class="app-title">Sirkulasi Rumah</h1>
-        <p class="app-datum" aria-label="Dimensi kavling 5,5 kali 11,2 meter, elevasi lantai dua plus 3,50 meter">
-          <span>5.5m x 11.2m</span>
-          <span class="datum-sep" aria-hidden="true">/</span>
-          <span>+3.50m</span>
-        </p>
+      <div class="header-top-row">
+        <div class="brand-block">
+          <h1 class="app-title">Sirkulasi Rumah</h1>
+          <p id="app-datum" class="app-datum" aria-label="Dimensi kavling 5,5 kali 11,2 meter, elevasi lantai dua plus 3,50 meter">
+            <span id="datum-dimensions">5.5m x 11.2m</span>
+            <span class="datum-sep" aria-hidden="true">/</span>
+            <span id="datum-elevation">+3.50m</span>
+          </p>
+        </div>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            id="btn-open-controls"
+            class="btn-header mobile-only"
+            aria-expanded="false"
+            aria-controls="controls-sheet"
+          >
+            <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M3 5.5h14M3 10h14M3 14.5h14" />
+              <rect x="6" y="3.5" width="3" height="4" fill="currentColor" stroke="none" />
+              <rect x="11.5" y="8" width="3" height="4" fill="currentColor" stroke="none" />
+              <rect x="7.5" y="12.5" width="3" height="4" fill="currentColor" stroke="none" />
+            </svg>
+            <span>Tampilan</span>
+          </button>
+
+          <button
+            type="button"
+            id="btn-theme-toggle"
+            class="btn-header"
+            aria-pressed="false"
+            aria-label="Ubah ke tema gelap"
+          >
+            <svg id="icon-theme-dark" class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M15.8 12.2A6.5 6.5 0 0 1 7.8 4.2a6.6 6.6 0 1 0 8 8Z" />
+            </svg>
+            <svg id="icon-theme-light" class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" hidden>
+              <circle cx="10" cy="10" r="3.2" />
+              <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" />
+            </svg>
+            <span id="theme-label" class="theme-label">Gelap</span>
+          </button>
+        </div>
       </div>
 
-      <div class="header-actions">
-        <button
-          type="button"
-          id="btn-open-controls"
-          class="btn-header mobile-only"
-          aria-expanded="false"
-          aria-controls="controls-sheet"
-        >
-          <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
-            <path d="M3 5.5h14M3 10h14M3 14.5h14" />
-            <rect x="6" y="3.5" width="3" height="4" fill="currentColor" stroke="none" />
-            <rect x="11.5" y="8" width="3" height="4" fill="currentColor" stroke="none" />
-            <rect x="7.5" y="12.5" width="3" height="4" fill="currentColor" stroke="none" />
-          </svg>
-          <span>Tampilan</span>
-        </button>
-
-        <button
-          type="button"
-          id="btn-theme-toggle"
-          class="btn-header"
-          aria-pressed="false"
-          aria-label="Ubah ke tema gelap"
-        >
-          <svg id="icon-theme-dark" class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
-            <path d="M15.8 12.2A6.5 6.5 0 0 1 7.8 4.2a6.6 6.6 0 1 0 8 8Z" />
-          </svg>
-          <svg id="icon-theme-light" class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" hidden>
-            <circle cx="10" cy="10" r="3.2" />
-            <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" />
-          </svg>
-          <span id="theme-label" class="theme-label">Gelap</span>
-        </button>
-      </div>
+      <nav id="house-switcher" class="house-switcher" aria-label="Pilih rumah simulasi"></nav>
     </header>
 
     <main id="stage-main" class="stage-area" tabindex="-1">
@@ -89,12 +93,19 @@
         aria-label="Model 3D sirkulasi udara dan panas rumah 2 lantai. Geser untuk memutar sudut pandang atau gunakan tombol sudut kamera."
       ></div>
 
-      <div class="stage-compass" aria-hidden="true">
-        <span class="compass-datum"><strong>U</strong> Depan</span>
-        <span class="compass-datum"><strong>B</strong> Lahan Kosong</span>
-        <span class="compass-datum"><strong>S</strong> Belakang</span>
-        <span class="compass-datum compass-datum-east"><strong>T</strong> Tetangga 1 Lt</span>
-      </div>
+      <div id="stage-compass" class="stage-compass" aria-hidden="true"></div>
+
+      <button
+        type="button"
+        id="btn-paint-mobile"
+        class="btn-stage-paint mobile-only"
+        aria-pressed="false"
+        aria-label="Ganti warna cat eksterior Rumah Bekasi"
+        hidden
+      >
+        <span id="mobile-paint-swatch" class="paint-swatch paint-swatch-dark" aria-hidden="true"></span>
+        <span id="mobile-paint-label" class="paint-stage-text">Cat: 3D Gelap</span>
+      </button>
 
       <button
         type="button"
@@ -145,8 +156,8 @@
           <div class="loading-bar" aria-hidden="true">
             <span class="loading-bar-fill"></span>
           </div>
-          <p class="loading-title">Memuat model 3D rumah...</p>
-          <p class="loading-sub">Menyiapkan struktur 2 lantai, atap depan metal, dan lintasan aliran udara.</p>
+          <p id="loading-title" class="loading-title">Memuat model 3D rumah...</p>
+          <p id="loading-sub" class="loading-sub">Menyiapkan struktur 2 lantai dan lintasan aliran udara.</p>
           <noscript>
             <p class="loading-noscript">JavaScript diperlukan untuk menampilkan simulasi 3D interaktif.</p>
           </noscript>
@@ -182,8 +193,8 @@
           </div>
 
           <div class="error-fallback-body">
-            <p class="fallback-intro">
-              Ringkasan diagnosis, keempat tingkat solusi, dan estimasi biaya tetap tersedia lengkap di bawah ini:
+            <p id="fallback-intro" class="fallback-intro">
+              Ringkasan diagnosis, seluruh tingkat solusi, dan estimasi biaya tetap tersedia lengkap di bawah ini:
             </p>
             <div id="error-fallback-scenarios" class="fallback-scenarios"></div>
           </div>
@@ -255,36 +266,7 @@
 
           <section class="legend-block" aria-labelledby="legend-heading">
             <h3 id="legend-heading" class="section-label">Skala Aliran &amp; Panas</h3>
-            <ul class="legend-list">
-              <li class="legend-item">
-                <span class="legend-swatch swatch-cool" aria-hidden="true"></span>
-                <div class="legend-copy">
-                  <span class="legend-name">Sejuk luar</span>
-                  <span class="legend-desc">Udara masuk dari jendela depan, balkon, atau boven Lt 1</span>
-                </div>
-              </li>
-              <li class="legend-item">
-                <span class="legend-swatch swatch-warm" aria-hidden="true"></span>
-                <div class="legend-copy">
-                  <span class="legend-name">Hangat</span>
-                  <span class="legend-desc">Udara ruang yang mulai menyerap panas dinding dan aktivitas</span>
-                </div>
-              </li>
-              <li class="legend-item">
-                <span class="legend-swatch swatch-hot" aria-hidden="true"></span>
-                <div class="legend-copy">
-                  <span class="legend-name">Panas terjebak</span>
-                  <span class="legend-desc">Akumulasi udara panas di kantong drop ceiling dan ruang buntu</span>
-                </div>
-              </li>
-              <li class="legend-item">
-                <span class="legend-swatch swatch-radiant" aria-hidden="true"></span>
-                <div class="legend-copy">
-                  <span class="legend-name">Radiasi atap metal</span>
-                  <span class="legend-desc">Panas pancaran turun dari genteng metal tipis dan tembok Barat</span>
-                </div>
-              </li>
-            </ul>
+            <ul id="legend-list" class="legend-list"></ul>
           </section>
         </div>
       </section>
@@ -326,6 +308,38 @@
               <span id="solar-time-mobile-datum" class="datum-tag">14:30 - 17:30</span>
             </div>
             <div id="sun-times-mobile" class="mobile-sun-row" role="group" aria-label="Pilih waktu matahari"></div>
+          </div>
+
+          <div id="paint-control-block" class="control-block" hidden>
+            <div class="section-label-row">
+              <h3 class="section-label">Warna Cat Eksterior</h3>
+              <span class="datum-tag">Bandingkan 3D</span>
+            </div>
+            <div class="paint-segmented" role="group" aria-label="Pilih warna cat eksterior Rumah Bekasi">
+              <button
+                type="button"
+                id="btn-paint-original"
+                class="paint-btn"
+                data-paint-palette="original3d"
+                aria-pressed="true"
+              >
+                <span class="paint-swatch paint-swatch-dark" aria-hidden="true"></span>
+                <span>Cat 3D Gelap</span>
+              </button>
+              <button
+                type="button"
+                id="btn-paint-recommended"
+                class="paint-btn"
+                data-paint-palette="recommended"
+                aria-pressed="false"
+              >
+                <span class="paint-swatch paint-swatch-light" aria-hidden="true"></span>
+                <span>Saran Adem</span>
+              </button>
+            </div>
+            <p id="paint-helper-text" class="paint-helper-text">
+              Palet abu gelap sesuai foto 3D menyerap radiasi matahari sore Barat dan siang Utara lebih kuat dibanding cat terang reflektif.
+            </p>
           </div>
 
           <div class="control-block">
@@ -385,7 +399,7 @@
             <h3 class="section-label">Pintasan Keyboard</h3>
             <dl class="shortcut-list">
               <div class="shortcut-row">
-                <dt><kbd>1</kbd> - <kbd>6</kbd></dt>
+                <dt><kbd>1</kbd> - <kbd id="shortcut-max-key">6</kbd></dt>
                 <dd>Ganti skenario</dd>
               </div>
               <div class="shortcut-row">
