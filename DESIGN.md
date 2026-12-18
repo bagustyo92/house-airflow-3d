@@ -1,0 +1,133 @@
+# Design Direction: Sirkulasi Udara Rumah 3D
+
+Reading this as: Interactive 3D architectural airflow and thermal diagnostic viewer for a homeowner and contractor, in a Warm Architectural Maquette Studio style, dial ENERGY 2 / RHYTHM 2 / MOTION 2.
+
+Dial: ENERGY 2 / RHYTHM 2 / MOTION 2
+
+## Visual Identity & Palette (WCAG AA Verified)
+
+Active palette stays strictly restrained: warm architectural neutral base + terracotta heat accent (matching clay roof tiles and thermal hotspots) + cool sky-blue strictly reserved for cool-air simulation legend and markers.
+
+### Light Mode (Default: Warm Architectural Paper)
+- Canvas background (`--bg-canvas`): `#EFECE4` (studio paper backdrop behind 3D model)
+- Surface (`--bg-surface`): `#FAF8F4` (solid matte panel, no page-wide glassmorphism)
+- Muted surface (`--bg-muted`): `#EFECE4` (inset legend/control track)
+- Primary text (`--text-primary`): `#1B1917` (16.53:1 on surface)
+- Secondary text (`--text-secondary`): `#4F4940` (8.39:1 on surface, 7.54:1 on muted)
+- Control border (`--border-strong`): `#7C7366` (4.40:1 non-text contrast on surface)
+- Subtle divider (`--border-subtle`): `#D8D1C4` (structural separation only)
+- Deliberate accent (`--accent`): `#B43809` (5.64:1 on surface; white `#FFFFFF` on `#B43809` is 5.98:1)
+- Accent hover (`--accent-hover`): `#962D07`
+- Cool air legend signal (`--signal-cool`): `#036094` (6.38:1 on surface)
+- Warm air legend signal (`--signal-warm`): `#9A4D00` (5.76:1 on surface)
+- Hot air legend signal (`--signal-hot`): `#B42318` (6.11:1 on surface)
+
+### Dark Mode (Working Toggle: Night Thermal Studio)
+- Canvas background (`--bg-canvas`): `#141312`
+- Surface (`--bg-surface`): `#1E1C1A`
+- Muted surface (`--bg-muted`): `#2A2724`
+- Primary text (`--text-primary`): `#F5F2EB` (15.19:1 on surface)
+- Secondary text (`--text-secondary`): `#C5BDB1` (9.13:1 on surface, 7.98:1 on muted)
+- Control border (`--border-strong`): `#8A8175` (4.43:1 non-text contrast on surface)
+- Subtle divider (`--border-subtle`): `#3A3530`
+- Deliberate accent (`--accent`): `#F2723C` (5.86:1 on surface; dark ink `#161412` on `#F2723C` is 6.34:1)
+- Accent hover (`--accent-hover`): `#FA8A5A`
+- Cool air legend signal (`--signal-cool`): `#5CB8E6` (7.65:1 on surface)
+- Warm air legend signal (`--signal-warm`): `#F2B650` (10.3:1 on surface)
+- Hot air legend signal (`--signal-hot`): `#F87171` (6.9:1 on surface)
+
+## Typography
+- Primary UI typeface: `Plus Jakarta Sans`, fallback `-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`. Chosen for clear Indonesian legibility and warm architectural geometry instead of AI default Inter/Geist.
+- Technical datum typeface: `IBM Plex Mono`, fallback `ui-monospace, SFMono-Regular, monospace`. Used strictly for compact elevation/dimension markers (`5.5m x 11.2m`, `+3.50m`, `U / S / T / B`), never for large headings.
+- Fluid sizing with `clamp()` so text scales smoothly across phone, tablet, and desktop without clipping at 200% zoom.
+
+## Identity Motif & Radius Scale
+- Identity motif: Architectural elevation callouts (`+0.00m`, `+3.50m`, `U/S/T/B` compass ticks) derived from Indonesian working drawings.
+- Radius variation: `4px` on technical toggles and checkboxes, `8px` on primary control groups and scenario buttons, `14px` on the mobile bottom sheet top corners. Never pill-everywhere.
+- Elevation: Flat hairline borders by default; shadow reserved strictly for floating mobile sheet and floating canvas HUD controls (max 2 elevated layers).
+- Glassmorphism dose cap: Zero backdrop blur on cards/sidebars; at most 1 compact floating HUD strip over the 3D canvas if needed, with opaque fallback for guaranteed contrast.
+
+## Responsive Layout Architecture (Three States)
+1. **Phone (`< 640px`)**: Full-bleed `100dvh` 3D canvas. Compact single-row top header (`52px`, safe-area aware) with title + `Kontrol` drawer button + `Tema` toggle. Compact bottom dock (`env(safe-area-inset-bottom)`) holding the 4 scenario buttons (`Masalah`, `Lv 1`, `Lv 2`, `Lv 3`) and a clearly labeled `Penjelasan` button that expands a bottom sheet drawer (`Escape` or close button to dismiss). Controls (`Kamera`, `Lapisan`, `Matahari`, `Putar/Jeda`) live in a clean modal sheet so the 3D scene stays unobstructed. Every tap target is >= `44px x 44px` with >= `6px` gap.
+2. **Tablet (`640px - 1023px`)**: Adaptive layout: in portrait/narrower tablet, 3D canvas occupies upper `56dvh` with a structured two-column inspector deck below (controls left, diagnosis/solution right) so nothing stretches into an awkward narrow stack. In wider landscape (`>= 860px` and wide aspect), transitions cleanly to side-by-side (`1fr` canvas + `310px` panel).
+3. **Desktop (`>= 1024px`)**: Full-viewport (`100dvh`) split workspace: dominant `1fr` 3D canvas on left with a compact floating camera/playback bar at bottom-left, paired with a `380px` structured right inspector panel containing Scenario Selector, Diagnostic & Solution breakdown, Layer toggles, Sun time control, and Thermal Legend.
+
+## Copywriting & Interaction Rules
+- Language: Natural Indonesian. Zero em dashes (`—`), zero decorative emojis, zero fabricated temperature numbers or percentages (describe real thermal behavior qualitatively, e.g., "Sejuk luar", "Hangat", "Panas terjebak", "Radiasi atap metal").
+- Real states: Explicit Loading overlay while Three.js loads, WebGL/network Error fallback showing full text breakdown of all 4 scenarios with a retry button, and Empty-layers notice with one-click reset when user hides all floors/roof.
+- Keyboard & reduced motion: Full Tab order, visible `:focus-visible` ring (3:1+ contrast), `Escape` closes drawers, `1`-`4` switches scenarios, `Space` toggles play/pause when not focused on a button. `prefers-reduced-motion: reduce` starts particle simulation paused with a clear `Putar animasi` button.
+
+## 3D Coordinate System & Architectural Contract (1 unit = 1 meter)
+
+Right-handed Three.js coordinate system (`+Y` up).
+- `+Z` = Depan / Utara (street side)
+- `-Z` = Belakang / Selatan (open rear neighbor yard, exposed to sun)
+- `-X` = Kanan saat menghadap Utara / Timur (bedroom side, attached to 1-story neighbor house; upper Lt 2 wall rises above neighbor roof)
+- `+X` = Kiri saat menghadap Utara / Barat (carport, balcony, R. Keluarga side, facing empty lot, blasted directly by midday-afternoon West sun)
+
+### Key Dimensions (from PDF Rencana Layout LT 01 & LT 02 + Actual Updates)
+- Footprint X: `x = -2.75` (East outer wall) to `x = +2.75` (West outer wall), total `5.50m`.
+  - Bedroom/R. Kerja divider wall: `x = -0.25` (width `2.50m` East strip, `3.00m` West strip).
+  - Rear Toilet/R. Cuci divider wall: `x = +0.75` (width `2.00m` West rear strip, `3.50m` East rear strip).
+- Footprint Z: `z = -5.50` (South rear wall) to `z = +5.05` (front carport fence; angled front boundary from `z = +4.72` at East to `z = +5.75` at West).
+
+### Floor 1 (`y = 0.00` to `y = 3.50`)
+- Dapur & Tangga L: `x: -2.75 .. +0.75`, `z: -5.50 .. -3.00` (L-shaped stairs ascend along `-Z` wall from `x = +0.5` toward `x = -2.5` then turn to Lt 2 landing).
+- Toilet Lt 1: `x: +0.75 .. +2.75`, `z: -5.50 .. -3.50`.
+- R. Tidur Lt 1: `x: -2.75 .. -0.25`, `z: -3.00 .. +1.00`. Wall at `z = +1.00` is CLOSED SOLID separating it from R. Kerja.
+- R. Kerja Lt 1 (separated): `x: -2.75 .. -0.25`, `z: +1.00 .. +2.70` (front bay window facing `+Z`, own entrance door on `x = -0.25` wall opening directly to Carport).
+- R. Makan & R. Tamu: `x: -0.25 .. +2.75`, `z: -3.50 .. +0.05`.
+  - Front wall behind Carport (`z = +0.05`, `x: -0.25 .. +2.75`):
+    - Wooden main door (`x: -0.25 .. +0.85`, `y: 0 .. 2.10`) CLOSED.
+    - Fixed glass window + curtain (`x: +0.85 .. +1.85`, `y: 0 .. 2.10`) CLOSED.
+    - Two tilted awning transoms (boven jungkit) above door & glass (`x: -0.15 .. +1.85`, `y: 2.15 .. 2.65`) OPEN at 35 deg.
+- Carport: `x: -0.25 .. +2.75`, `z: +0.05 .. +5.05`, canopy at `y = 3.00`, stylized parked white MPV facing front/back.
+
+### Floor 2 (`y = 3.50` to `y = 6.75` gypsum ceiling, slab/eaves at `y = 7.10`)
+- Stairwell opening (TR): `x: -2.75 .. +0.75`, `z: -5.50 .. -4.50` (open shaft connecting Lt 1 Dapur directly to Lt 2 R. Keluarga hallway).
+- Toilet Lt 2: `x: +0.75 .. +2.75`, `z: -5.50 .. -3.85`.
+- R. Cuci Lt 2: `x: +0.75 .. +2.75`, `z: -3.85 .. -3.00`.
+- Kamar Tidur Belakang Lt 2: `x: -2.75 .. -0.25`, `z: -4.50 .. -0.72`, interior door at `x = -0.25`, NO exterior window.
+- Kamar Tidur Depan Lt 2 (PRIMARY HOTSPOT): `x: -2.75 .. -0.25`, `z: -0.72 .. +3.05`, interior door at `x = -0.25` (around `z = -0.1`), front window at `z = +3.05` (facing North).
+- R. Keluarga Lt 2: `x: -0.25 .. +2.75`, `z: -3.00 .. +1.20`.
+  - Drop ceiling gypsum at `y = 6.75` (tray recess to `6.88`), while sliding glass door header is at `y = 5.95`, leaving a `0.80m` trapped heat pocket above the opening.
+  - Sliding glass door (`z = +1.20`, `x: -0.25 .. +2.75`, `y: 3.50 .. 5.95`): 3 black aluminum panels, center-west leaf slid open (`x: +0.70 .. +1.75`), grey curtains tied on left/right.
+- Balkon Lt 2: `x: -0.25 .. +2.75`, `z: +1.20 .. +3.05`, parapet wall `y: 3.50 .. 4.50`, vertical dark iron louvers (`kisi-kisi besi`) along the West edge (`x = +2.75`, `z: +1.20 .. +3.05`), clothes drying rack with hanging clothes at `z = +2.35` obstructing lower airflow.
+
+### Roof & Attic (`y = 6.75` to `y = 9.05`)
+- Uninsulated empty attic cavity between gypsum ceiling (`y = 6.75`) and roof slope (`y = 7.10` eaves to `y = 9.00` ridge along `x = 0.0`).
+- Front roof section (`z = -0.50 .. +3.05`, directly over Kamar Depan Lt 2 and front R. Keluarga): **Thin metal sheet roof** (metallic terracotta-rust sheen with white waterproof sealant stripes matching photo, NO foil underneath).
+- Rear roof section (`z = -3.85 .. -0.50`, over Kamar Belakang and rear R. Keluarga): **Clay roof tiles** (matte terracotta clay tiles with horizontal tile ribs).
+- Rear concrete deck (`Dak Beton`, `z = -5.50 .. -3.85`, `y = 7.10`) holding **orange water tank (toren)** at `(x: +1.85, y: 7.10, z: -4.65)`.
+- Iconic triangular front gable parapet at `z = +3.05`.
+
+### Surrounding Context
+- East (`x < -2.75`): Attached 1-story neighbor house (wall up to `y = 3.6`, pitched roof ridge around `y = 4.9`, so our Lt 2 East wall stands exposed above neighbor roof).
+- West (`x > +2.75`): Empty open lot (flat ground/grass, no shade, direct afternoon West sun).
+- South (`z < -5.50`): Open rear neighbor front yard (low ground/patio, direct sun on rear wall).
+
+## Module Interface Contract
+
+1. `src/scenarios.js` exports:
+   - `SCENARIOS`: Array of 4 scenario objects `{ id, index, shortLabel, title, summary, severityLabel, thermalProfile, causesOrActions, practicalNotes, cameraPreset }`
+   - `CAMERA_PRESETS`: `{ overview, bedroomHotspot, floor2Pocket, sideXray }` each with `{ id, label, position: [x,y,z], target: [x,y,z] }`
+   - `SUN_TIMES`: `{ morning, midday, afternoon }` each with `{ id, label, timeLabel, direction: [x,y,z], color, intensity, heatNote }`
+
+2. `src/houseModel.js` exports:
+   - `createHouseModel(THREE)` returning `{ group, layers: { roof, ceiling, floor2, floor1, context, labels }, setLayerVisibility(name, visible), setXRayMode(enabled), applyScenarioStructure(scenarioIndex), setTheme(isDark), getRoomAnchors() }`
+   - `applyScenarioStructure(scenarioIndex)`:
+     - `0`: Raw metal front roof (uninsulated, highlighted hot tint), normal West/South walls, Lt 1 main door closed, attic sealed.
+     - `1`: Same structure, highlights open front bedroom window + transom intake; shows subtle guide markers for fan placement.
+     - `2`: Reveals silver foil insulation underside of front metal roof + subtle cool-reflective finish on West & South exterior walls.
+     - `3`: Transforms front roof section from thin metal sheet into matching insulated clay/UPVC tiles + opens structural jack-roof / vented skylight stack chimney over rear stairwell (`x: -1.0 .. +0.5, z: -5.3 .. -3.9`).
+
+3. `src/simulation.js` exports:
+   - `createAirflowSimulation(THREE, scene)` returning `{ group, setScenario(scenarioIndex), setSunTime(sunKey), setPaused(paused), setTheme(isDark), setVisible(visible), update(deltaSeconds) }`
+   - Handles:
+     - 420+ smoothly moving airflow particles (color-coded cool blue -> warm amber -> hot red) with realistic 3D streamlines per scenario.
+     - Animated radiant heat planes/waves descending from front metal roof into Kamar Depan Lt 2 (strong in Scenario 0 & 1, greatly reduced in Scenario 2, minimal in Scenario 3) + solar heat arrows on West empty-lot wall & South rear wall.
+     - 3D physical solution hardware per scenario:
+       - Scenario 1: Spinning pedestal/box push fan at Kamar Depan doorway + elevated exhaust fan aimed out upper sliding balcony door.
+       - Scenario 2: Ceiling exhaust grilles in Kamar Depan & stairwell + insulated silver duct pipes running through attic to rear dak exhaust hood + spinning roof turbine ventilator on ridge.
+       - Scenario 3: Buoyancy stack chimney vents + smooth rising convective air ribbons exiting the raised rear skylight/jack-roof.
+     - Visual Sun sphere + directional sunbeam indicator tracking `morning` / `midday` / `afternoon`.
