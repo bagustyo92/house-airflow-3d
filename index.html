@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta
     name="description"
-    content="Visualisasi 3D interaktif sirkulasi udara dan akumulasi panas pada rumah 2 lantai beserta perbandingan 3 tingkat solusi ventilasi."
+    content="Visualisasi 3D interaktif sirkulasi udara dan akumulasi panas pada rumah 2 lantai beserta perbandingan 4 tingkat solusi ventilasi, opsi aman bocor tanpa melubangi atap, dan estimasi biaya."
   />
   <title>Sirkulasi Udara &amp; Panas Rumah 3D</title>
   <link
@@ -112,7 +112,7 @@
         <span class="play-text">Jeda</span>
       </button>
 
-      <div class="stage-hud" role="region" aria-label="Kontrol animasi, sudut kamera, dan waktu matahari">
+      <div class="stage-hud" role="region" aria-label="Kontrol animasi, waktu matahari, dan sudut kamera">
         <div class="hud-group">
           <button
             type="button"
@@ -133,11 +133,11 @@
 
         <span class="hud-divider" aria-hidden="true"></span>
 
-        <div id="camera-presets-desktop" class="hud-group" role="group" aria-label="Sudut kamera"></div>
-
-        <span class="hud-divider" aria-hidden="true"></span>
-
         <div id="sun-times-desktop" class="hud-group" role="group" aria-label="Waktu matahari"></div>
+
+        <span class="hud-divider hud-divider-wide" aria-hidden="true"></span>
+
+        <div id="camera-presets-desktop" class="hud-group hud-group-cameras" role="group" aria-label="Sudut kamera"></div>
       </div>
 
       <div id="state-loading" class="stage-loading" role="status" aria-live="polite">
@@ -183,7 +183,7 @@
 
           <div class="error-fallback-body">
             <p class="fallback-intro">
-              Ringkasan diagnosis dan perbandingan ketiga tingkat solusi tetap tersedia lengkap di bawah ini:
+              Ringkasan diagnosis, keempat tingkat solusi, dan estimasi biaya tetap tersedia lengkap di bawah ini:
             </p>
             <div id="error-fallback-scenarios" class="fallback-scenarios"></div>
           </div>
@@ -201,7 +201,10 @@
           aria-controls="explanation-panel"
         >
           <span class="explain-bar-copy">
-            <span class="explain-bar-kicker">Penjelasan</span>
+            <span class="explain-bar-head">
+              <span class="explain-bar-kicker">Penjelasan</span>
+              <span id="mobile-scenario-rec" class="explain-bar-rec" hidden></span>
+            </span>
             <span id="mobile-scenario-preview" class="explain-bar-title">Kondisi Sekarang: Panas Terjebak</span>
           </span>
           <svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
@@ -224,7 +227,7 @@
         <div class="sheet-header mobile-only">
           <div class="sheet-header-meta">
             <span class="sheet-kicker">Diagnosis &amp; Solusi</span>
-            <span id="sheet-scenario-datum" class="sheet-datum">01 / 04</span>
+            <span id="sheet-scenario-datum" class="sheet-datum">01 / 05</span>
           </div>
           <button
             type="button"
@@ -245,7 +248,7 @@
           <section class="solar-note-block" aria-labelledby="solar-note-heading">
             <div class="section-label-row">
               <h3 id="solar-note-heading" class="section-label">Paparan Matahari</h3>
-              <span id="solar-time-datum" class="datum-tag">Sore · 14:30 - 17:30</span>
+              <span id="solar-time-datum" class="datum-tag">Sore (14:30 - 17:30)</span>
             </div>
             <p id="solar-note-text" class="solar-note-text"></p>
           </section>
@@ -382,7 +385,7 @@
             <h3 class="section-label">Pintasan Keyboard</h3>
             <dl class="shortcut-list">
               <div class="shortcut-row">
-                <dt><kbd>1</kbd> - <kbd>4</kbd></dt>
+                <dt><kbd>1</kbd> - <kbd>5</kbd></dt>
                 <dd>Ganti skenario</dd>
               </div>
               <div class="shortcut-row">

@@ -48,14 +48,14 @@ Active palette stays strictly restrained: warm architectural neutral base + terr
 - Glassmorphism dose cap: Zero backdrop blur on cards/sidebars; at most 1 compact floating HUD strip over the 3D canvas if needed, with opaque fallback for guaranteed contrast.
 
 ## Responsive Layout Architecture (Three States)
-1. **Phone (`< 640px`)**: Full-bleed `100dvh` 3D canvas. Compact single-row top header (`52px`, safe-area aware) with title + `Kontrol` drawer button + `Tema` toggle. Compact bottom dock (`env(safe-area-inset-bottom)`) holding the 4 scenario buttons (`Masalah`, `Lv 1`, `Lv 2`, `Lv 3`) and a clearly labeled `Penjelasan` button that expands a bottom sheet drawer (`Escape` or close button to dismiss). Controls (`Kamera`, `Lapisan`, `Matahari`, `Putar/Jeda`) live in a clean modal sheet so the 3D scene stays unobstructed. Every tap target is >= `44px x 44px` with >= `6px` gap.
-2. **Tablet (`640px - 1023px`)**: Adaptive layout: in portrait/narrower tablet, 3D canvas occupies upper `56dvh` with a structured two-column inspector deck below (controls left, diagnosis/solution right) so nothing stretches into an awkward narrow stack. In wider landscape (`>= 860px` and wide aspect), transitions cleanly to side-by-side (`1fr` canvas + `310px` panel).
-3. **Desktop (`>= 1024px`)**: Full-viewport (`100dvh`) split workspace: dominant `1fr` 3D canvas on left with a compact floating camera/playback bar at bottom-left, paired with a `380px` structured right inspector panel containing Scenario Selector, Diagnostic & Solution breakdown, Layer toggles, Sun time control, and Thermal Legend.
+1. **Phone (`< 640px`)**: Full-bleed `100dvh` 3D canvas. Compact single-row top header (`52px`, safe-area aware) with title + `Tampilan` drawer button + `Tema` toggle. Compact bottom dock (`env(safe-area-inset-bottom)`) holding the 5 scenario buttons (`Masalah`, `Lv 1`, `Lv 2`, `Lv 3`, `Lv 4` at `0.75rem`, `5px` gap, `min-height: 44px`, `min-width: 0`) with a crisp top accent indicator on the recommended option (`Lv 4`) and a clearly labeled `Penjelasan` button (showing the `Saran Baru: 0 Lubang Atap` tag when `Lv 4` is selected) that expands a bottom sheet drawer (`Escape` or close button to dismiss). Controls (`Kamera`, `Lapisan`, `Matahari`, `Mode X-Ray`) live in a clean modal sheet with the 5th camera preset spanning full width (`grid-column: 1 / -1`), while a 1-tap `Putar/Jeda` button stays directly on the stage. Every tap target is >= `44px` tall.
+2. **Tablet (`640px - 1023px`)**: Adaptive layout: in portrait/narrower tablet, 3D canvas occupies upper `54dvh` with a structured two-column inspector deck below (scenario selector + controls left, diagnosis/solution + cost estimate right) so nothing stretches into an awkward narrow stack. In wider landscape (`>= 860px` and wide aspect), transitions cleanly to side-by-side (`1fr` canvas + `320px` panel). Scenario navigation places `01 Masalah` as a full-width baseline row (`grid-column: 1 / -1`) above a clean 2x2 grid for `Lv 1` to `Lv 4`, with an inline `Saran` label next to `05` on `Lv 4: Aman Bocor`.
+3. **Desktop (`>= 1024px`)**: Full-viewport (`100dvh`) split workspace: dominant `1fr` 3D canvas on left with a compact wrapping floating playback, sun-time, and 5-camera HUD bar at bottom-left (`max-width: calc(100% - 28px)`), paired with a `380px` structured right inspector panel containing the 5-scenario selector (`01 Masalah` full-width + 2x2 solution grid), Diagnostic & Solution breakdown with `Estimasi Biaya` section, Layer toggles (default `xrayEnabled: true`), Sun exposure note, Thermal Legend, and Keyboard shortcuts.
 
 ## Copywriting & Interaction Rules
-- Language: Natural Indonesian. Zero em dashes (`—`), zero decorative emojis, zero fabricated temperature numbers or percentages (describe real thermal behavior qualitatively, e.g., "Sejuk luar", "Hangat", "Panas terjebak", "Radiasi atap metal").
-- Real states: Explicit Loading overlay while Three.js loads, WebGL/network Error fallback showing full text breakdown of all 4 scenarios with a retry button, and Empty-layers notice with one-click reset when user hides all floors/roof.
-- Keyboard & reduced motion: Full Tab order, visible `:focus-visible` ring (3:1+ contrast), `Escape` closes drawers, `1`-`4` switches scenarios, `Space` toggles play/pause when not focused on a button. `prefers-reduced-motion: reduce` starts particle simulation paused with a clear `Putar animasi` button.
+- Language: Natural Indonesian. Zero em dashes (U+2014), zero decorative emojis, zero fabricated temperature numbers or percentages (describe real thermal behavior qualitatively, e.g., "Sejuk luar", "Hangat", "Panas terjebak", "Radiasi atap metal"). Budget figures in `Estimasi Biaya` are explicitly labeled as Jabodetabek market range estimates, not fixed vendor quotes.
+- Real states: Explicit Loading overlay while Three.js loads, WebGL/network Error fallback showing full text breakdown and cost estimates of all 5 scenarios with a retry button, and Empty-layers notice with one-click reset when user hides all floors/roof.
+- Keyboard & reduced motion: Full Tab order, visible `:focus-visible` ring (3:1+ contrast), `Escape` closes drawers, `1`-`5` switches scenarios, `P` or `Space` (when not focused on a button) toggles play/pause, `X` toggles X-Ray mode. `prefers-reduced-motion: reduce` starts particle simulation paused with a clear `Putar animasi` button.
 
 ## 3D Coordinate System & Architectural Contract (1 unit = 1 meter)
 
@@ -109,25 +109,32 @@ Right-handed Three.js coordinate system (`+Y` up).
 ## Module Interface Contract
 
 1. `src/scenarios.js` exports:
-   - `SCENARIOS`: Array of 4 scenario objects `{ id, index, shortLabel, title, summary, severityLabel, thermalProfile, causesOrActions, practicalNotes, cameraPreset }`
-   - `CAMERA_PRESETS`: `{ overview, bedroomHotspot, floor2Pocket, sideXray }` each with `{ id, label, position: [x,y,z], target: [x,y,z] }`
-   - `SUN_TIMES`: `{ morning, midday, afternoon }` each with `{ id, label, timeLabel, direction: [x,y,z], color, intensity, heatNote }`
+   - `SCENARIOS`: Array of 5 scenario objects (`0..4`) with `{ id, index, shortLabel, mobileLabel, title, statusTag, isRecommended, summary, costEstimate: { range, basisNote, items, runningCost }, pointsTitle, points, tradeoff, cameraPreset }`.
+     - `0` (`current`): `Masalah` / Kondisi Sekarang: Panas Terjebak (`overview`)
+     - `1` (`level1`): `Lv 1: Kipas` / Tanpa Bobok: Kipas Push-Pull (`floor2Pocket`)
+     - `2` (`level2`): `Lv 2: Exhaust` / Exhaust Plafon, Ducting, Foil Atap & Turbin (`bedroomHotspot`)
+     - `3` (`level3`): `Lv 3: Renovasi` / Ganti Atap Depan & Cerobong Stack Vent (`sideXray`)
+     - `4` (`level4`): `Lv 4: Aman Bocor` / Ducting Tembok Belakang & Foil Atas Plafon (`isRecommended: true`, `rearExhaust`)
+   - `CAMERA_PRESETS`: `{ overview, bedroomHotspot, floor2Pocket, rearExhaust, sideXray }` each with `{ id, label, position: [x,y,z], target: [x,y,z] }`.
+   - `SUN_TIMES`: `{ morning, midday, afternoon }` each with `{ id, label, timeLabel, direction: [x,y,z], color, intensity, heatNote }`.
 
 2. `src/houseModel.js` exports:
-   - `createHouseModel(THREE)` returning `{ group, layers: { roof, ceiling, floor2, floor1, context, labels }, setLayerVisibility(name, visible), setXRayMode(enabled), applyScenarioStructure(scenarioIndex), setTheme(isDark), getRoomAnchors() }`
-   - `applyScenarioStructure(scenarioIndex)`:
+   - `createHouseModel(THREE)` returning `{ group, layers: { roof, ceiling, floor2, floor1, context, labels }, setLayerVisibility(name, visible), setXRayMode(enabled), applyScenarioStructure(scenarioIndex), setTheme(isDark), getRoomAnchors() }`.
+   - `applyScenarioStructure(scenarioIndex)` (`0..4`):
      - `0`: Raw metal front roof (uninsulated, highlighted hot tint), normal West/South walls, Lt 1 main door closed, attic sealed.
      - `1`: Same structure, highlights open front bedroom window + transom intake; shows subtle guide markers for fan placement.
-     - `2`: Reveals silver foil insulation underside of front metal roof + subtle cool-reflective finish on West & South exterior walls.
-     - `3`: Transforms front roof section from thin metal sheet into matching insulated clay/UPVC tiles + opens structural jack-roof / vented skylight stack chimney over rear stairwell (`x: -1.0 .. +0.5, z: -5.3 .. -3.9`).
+     - `2`: Original Lv 2 unchanged: silver foil insulation underside of front metal roof + subtle cool-reflective finish on West & South exterior walls + attic ducting & ridge turbine setup.
+     - `3`: Original Lv 3 unchanged: transforms front roof section from thin metal sheet into matching insulated clay/UPVC tiles + opens structural jack-roof / vented skylight stack chimney over rear stairwell (`x: -1.0 .. +0.5, z: -5.3 .. -3.9`).
+     - `4`: New leak-safe Lv 4 (`Aman Bocor`): leaves front metal roof and side gutters completely untouched (0 roof penetrations), places foil insulation flat on top of gypsum ceiling (installed via manhole), and routes exhaust outlets through the vertical rear wall / sopi-sopi gable above the rear dak toren.
 
 3. `src/simulation.js` exports:
-   - `createAirflowSimulation(THREE, scene)` returning `{ group, setScenario(scenarioIndex), setSunTime(sunKey), setPaused(paused), setTheme(isDark), setVisible(visible), update(deltaSeconds) }`
+   - `createAirflowSimulation(THREE, scene)` returning `{ group, setScenario(scenarioIndex), setSunTime(sunKey), setPaused(paused), setTheme(isDark), setVisible(visible), update(deltaSeconds) }`.
    - Handles:
-     - 420+ smoothly moving airflow particles (color-coded cool blue -> warm amber -> hot red) with realistic 3D streamlines per scenario.
-     - Animated radiant heat planes/waves descending from front metal roof into Kamar Depan Lt 2 (strong in Scenario 0 & 1, greatly reduced in Scenario 2, minimal in Scenario 3) + solar heat arrows on West empty-lot wall & South rear wall.
+     - 420+ smoothly moving airflow particles (color-coded cool blue -> warm amber -> hot red) with realistic 3D streamlines across scenarios `0..4`.
+     - Animated radiant heat planes/waves descending from front metal roof into Kamar Depan Lt 2 (strong in Scenario 0 & 1, reduced by foil in Scenario 2 & 4, minimal in Scenario 3) + solar heat arrows on West empty-lot wall & South rear wall.
      - 3D physical solution hardware per scenario:
        - Scenario 1: Spinning pedestal/box push fan at Kamar Depan doorway + elevated exhaust fan aimed out upper sliding balcony door.
        - Scenario 2: Ceiling exhaust grilles in Kamar Depan & stairwell + insulated silver duct pipes running through attic to rear dak exhaust hood + spinning roof turbine ventilator on ridge.
        - Scenario 3: Buoyancy stack chimney vents + smooth rising convective air ribbons exiting the raised rear skylight/jack-roof.
+       - Scenario 4: Ceiling sirocco exhausts + straight flexible ducts exiting through the vertical rear wall with rain-proof weather hoods + vertical rear gable (sopi-sopi) attic exhaust vent/louver (zero roof turbine / zero roof holes).
      - Visual Sun sphere + directional sunbeam indicator tracking `morning` / `midday` / `afternoon`.

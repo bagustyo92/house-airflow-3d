@@ -2,7 +2,6 @@ import { SCENARIOS, CAMERA_PRESETS, SUN_TIMES } from './scenarios.js';
 
 const BUILDING_LAYERS = ['roof', 'ceiling', 'floor2', 'floor1'];
 const ALL_LAYERS = ['roof', 'ceiling', 'floor2', 'floor1', 'context', 'labels'];
-const MOBILE_SCENARIO_LABELS = ['Masalah', 'Lv 1', 'Lv 2', 'Lv 3'];
 const THEME_STORAGE_KEY = 'house-airflow-theme';
 
 const MOBILE_MEDIA = window.matchMedia('(max-width: 639px)');
@@ -18,6 +17,7 @@ const dom = {
   iconThemeLight: document.getElementById('icon-theme-light'),
   btnOpenControls: document.getElementById('btn-open-controls'),
   btnOpenExplanation: document.getElementById('btn-open-explanation'),
+  mobileScenarioRec: document.getElementById('mobile-scenario-rec'),
   mobileScenarioPreview: document.getElementById('mobile-scenario-preview'),
   sheetScenarioDatum: document.getElementById('sheet-scenario-datum'),
   sheetBackdrop: document.getElementById('sheet-backdrop'),
@@ -111,7 +111,11 @@ function buildScenarioTabs() {
   dom.scenarioTablist.textContent = '';
 
   SCENARIOS.forEach((scenario, idx) => {
-    const btn = createEl('button', 'scenario-tab');
+    const classNames = ['scenario-tab'];
+    if (idx === 0) classNames.push('scenario-tab-baseline');
+    if (scenario.isRecommended) classNames.push('scenario-tab-recommended');
+
+    const btn = createEl('button', classNames.join(' '));
     btn.type = 'button';
     btn.id = `tab-scenario-${idx}`;
     btn.setAttribute('role', 'tab');
@@ -120,15 +124,31 @@ function buildScenarioTabs() {
     btn.tabIndex = idx === state.scenarioIndex ? 0 : -1;
     btn.dataset.scenarioIndex = String(idx);
 
+    const meta = createEl('span', 'scenario-tab-meta');
     const num = createEl('span', 'scenario-tab-index', formatIndex(idx));
+    meta.appendChild(num);
+
+    if (scenario.isRecommended) {
+      meta.appendChild(document.createTextNode(' '));
+      meta.appendChild(createEl('span', 'scenario-tab-rec', 'Saran'));
+    }
+
     const labelMobile = createEl(
       'span',
       'scenario-tab-label-mobile',
-      MOBILE_SCENARIO_LABELS[idx] || scenario.shortLabel
+      scenario.mobileLabel || scenario.shortLabel
     );
     const labelFull = createEl('span', 'scenario-tab-label-full', scenario.shortLabel);
 
-    btn.append(num, labelMobile, labelFull);
+    btn.append(meta, document.createTextNode(' '), labelMobile, labelFull);
+
+    if (idx === 0) {
+      btn.append(
+        document.createTextNode(' '),
+        createEl('span', 'scenario-tab-baseline-note', 'Kondisi Sekarang')
+      );
+    }
+
     btn.addEventListener('click', () => selectScenario(idx, { moveCamera: true }));
     dom.scenarioTablist.appendChild(btn);
   });
@@ -206,12 +226,58 @@ function buildSunControls() {
   });
 }
 
+function getStatusTagClass(scenario) {
+  if (scenario.isRecommended) return 'status-tag status-tag-recommended';
+  if (scenario.index === 0) return 'status-tag status-tag-critical';
+  return 'status-tag';
+}
+
+function buildCostEstimateBlock(costEstimate, { headingTag = 'h3', isFallback = false } = {}) {
+  if (!costEstimate) return null;
+
+  const section = createEl(
+    'section',
+    isFallback ? 'cost-block cost-block-fallback' : 'cost-block'
+  );
+  section.setAttribute('aria-label', 'Estimasi biaya');
+
+  const header = createEl('div', 'cost-header');
+  const heading = createEl(headingTag, 'cost-heading', 'Estimasi Biaya');
+  const range = createEl('span', 'cost-range', costEstimate.range || '');
+  header.append(heading, range);
+  section.appendChild(header);
+
+  if (costEstimate.basisNote) {
+    section.appendChild(createEl('p', 'cost-basis', costEstimate.basisNote));
+  }
+
+  if (Array.isArray(costEstimate.items) && costEstimate.items.length > 0) {
+    const dl = createEl('dl', 'cost-breakdown');
+    costEstimate.items.forEach((item) => {
+      const row = createEl('div', 'cost-row');
+      const dt = createEl('dt', 'cost-item-label', item.label);
+      const dd = createEl('dd', 'cost-item-value', item.estimate);
+      row.append(dt, dd);
+      dl.appendChild(row);
+    });
+    section.appendChild(dl);
+  }
+
+  if (costEstimate.runningCost) {
+    const running = createEl('p', 'cost-running');
+    const runLabel = createEl('span', 'cost-running-label', 'Operasional: ');
+    running.append(runLabel, document.createTextNode(costEstimate.runningCost));
+    section.appendChild(running);
+  }
+
+  return section;
+}
+
 function renderScenarioExplanation(scenario) {
   dom.scenarioContent.textContent = '';
 
   const metaRow = createEl('div', 'scenario-meta-row');
-  const statusClass = scenario.index === 0 ? 'status-tag status-tag-critical' : 'status-tag';
-  const statusTag = createEl('span', statusClass, scenario.statusTag);
+  const statusTag = createEl('span', getStatusTagClass(scenario), scenario.statusTag);
   const indexDatum = createEl(
     'span',
     'scenario-index-datum',
@@ -221,6 +287,7 @@ function renderScenarioExplanation(scenario) {
 
   const title = createEl('h2', 'scenario-title', scenario.title);
   const summary = createEl('p', 'scenario-summary', scenario.summary);
+  const costBlock = buildCostEstimateBlock(scenario.costEstimate, { headingTag: 'h3' });
   const pointsHeading = createEl('h3', 'points-heading', scenario.pointsTitle);
 
   const pointsList = createEl('ol', 'points-list');
@@ -240,9 +307,15 @@ function renderScenarioExplanation(scenario) {
   const tradeoffText = createEl('p', 'tradeoff-text', scenario.tradeoff);
   tradeoffBox.append(tradeoffLabel, tradeoffText);
 
-  dom.scenarioContent.append(metaRow, title, summary, pointsHeading, pointsList, tradeoffBox);
+  dom.scenarioContent.append(metaRow, title, summary);
+  if (costBlock) dom.scenarioContent.appendChild(costBlock);
+  dom.scenarioContent.append(pointsHeading, pointsList, tradeoffBox);
 
   dom.mobileScenarioPreview.textContent = scenario.title;
+  if (dom.mobileScenarioRec) {
+    dom.mobileScenarioRec.textContent = scenario.isRecommended ? scenario.statusTag : '';
+    dom.mobileScenarioRec.hidden = !scenario.isRecommended;
+  }
   dom.sheetScenarioDatum.textContent = `${formatIndex(scenario.index)} / ${formatIndex(SCENARIOS.length - 1)}`;
   dom.explanationPanel.setAttribute('aria-labelledby', `tab-scenario-${scenario.index}`);
 }
@@ -254,10 +327,14 @@ function renderErrorFallbackScenarios() {
     const article = createEl('article', 'fallback-card');
     const head = createEl('div', 'fallback-card-head');
     const title = createEl('h3', 'fallback-card-title', scenario.title);
-    const tag = createEl('span', 'status-tag', scenario.statusTag);
+    const tag = createEl('span', getStatusTagClass(scenario), scenario.statusTag);
     head.append(title, tag);
 
     const summary = createEl('p', 'fallback-card-summary', scenario.summary);
+    const costBlock = buildCostEstimateBlock(scenario.costEstimate, {
+      headingTag: 'h4',
+      isFallback: true,
+    });
     const ul = createEl('ul', 'fallback-card-points');
     scenario.points.forEach((pt) => {
       const li = document.createElement('li');
@@ -267,7 +344,9 @@ function renderErrorFallbackScenarios() {
       ul.appendChild(li);
     });
 
-    article.append(head, summary, ul);
+    article.append(head, summary);
+    if (costBlock) article.appendChild(costBlock);
+    article.appendChild(ul);
     dom.errorFallbackScenarios.appendChild(article);
   });
 }
@@ -360,13 +439,16 @@ function selectScenario(index, { moveCamera = true } = {}) {
   }
 
   if (moveCamera && scenario.cameraPreset && CAMERA_PRESETS[scenario.cameraPreset]) {
-    selectCameraPreset(scenario.cameraPreset, { silent: true });
+    selectCameraPreset(scenario.cameraPreset, { silent: true, allowAutoXray: false });
   }
 
   announce(`Skenario aktif: ${scenario.title}`);
 }
 
-function selectCameraPreset(presetId, { silent = false, instant = false } = {}) {
+function selectCameraPreset(
+  presetId,
+  { silent = false, instant = false, allowAutoXray = true } = {}
+) {
   const preset = CAMERA_PRESETS[presetId];
   if (!preset) return;
 
@@ -374,7 +456,7 @@ function selectCameraPreset(presetId, { silent = false, instant = false } = {}) 
   syncCameraUI();
 
   if (preset.id === 'sideXray') {
-    if (!state.xrayEnabled) {
+    if (allowAutoXray && !state.xrayEnabled) {
       setXRay(true, { automatic: true });
     }
   } else if (state.xrayAutoEnabledBySideView) {
@@ -915,7 +997,7 @@ function bindEvents() {
 
     if (isEditable) return;
 
-    if (event.key >= '1' && event.key <= '4') {
+    if (event.key >= '1' && event.key <= '5') {
       const idx = Number(event.key) - 1;
       if (idx < SCENARIOS.length) {
         event.preventDefault();

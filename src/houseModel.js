@@ -131,6 +131,49 @@ function createFoilTexture(THREE) {
   return texture;
 }
 
+function createCeilingFoilTexture(THREE) {
+  const canvas = createCanvas(256, 256);
+  const ctx = canvas.getContext('2d');
+
+  const bg = ctx.createLinearGradient(0, 0, 256, 256);
+  bg.addColorStop(0, '#dde4ec');
+  bg.addColorStop(0.45, '#f4f7fa');
+  bg.addColorStop(0.75, '#cfd8e2');
+  bg.addColorStop(1, '#e8eef5');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Quilted PE foam and bubble-foil dimple grid.
+  const step = 24;
+  for (let y = 0; y < 256; y += step) {
+    for (let x = 0; x < 256; x += step) {
+      ctx.beginPath();
+      ctx.arc(x + step * 0.5, y + step * 0.5, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(116, 130, 146, 0.36)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  ctx.strokeStyle = 'rgba(104, 118, 134, 0.22)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(256, 256);
+  ctx.moveTo(256, 0);
+  ctx.lineTo(0, 256);
+  ctx.stroke();
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(0.95, 0.95);
+  setTextureColorSpace(THREE, texture);
+  return texture;
+}
+
 function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -217,6 +260,24 @@ export function createHouseModel(THREE) {
     darkColor: 0xd0c8bc,
     normalOpacity: 0.55,
     xrayOpacity: 0.76,
+  });
+  const ceilingFoilEdgeMat = createEdgeMaterial({
+    lightColor: 0x566573,
+    darkColor: 0xb8cad8,
+    normalOpacity: 0.58,
+    xrayOpacity: 0.82,
+  });
+  const manholeEdgeMat = createEdgeMaterial({
+    lightColor: 0x1e2226,
+    darkColor: 0xe6eef5,
+    normalOpacity: 0.88,
+    xrayOpacity: 0.94,
+  });
+  const hoodEdgeMat = createEdgeMaterial({
+    lightColor: 0x262b30,
+    darkColor: 0xd0d9e2,
+    normalOpacity: 0.72,
+    xrayOpacity: 0.88,
   });
   const hotspotBorderMat = new THREE.LineBasicMaterial({
     color: 0xb43809,
@@ -368,6 +429,7 @@ export function createHouseModel(THREE) {
   const metalRoofTexture = createMetalRoofTexture(THREE);
   const clayTileTexture = createClayTileTexture(THREE);
   const foilTexture = createFoilTexture(THREE);
+  const ceilingFoilTexture = createCeilingFoilTexture(THREE);
 
   const frontMetalRoofMat = registerXrayMaterial(
     new THREE.MeshStandardMaterial({
@@ -409,6 +471,52 @@ export function createHouseModel(THREE) {
     }),
     { normalOpacity: 0.96, xrayOpacity: 0.42, normalTransparent: false, normalDepthWrite: true }
   );
+
+  const ceilingFoilMat = registerXrayMaterial(
+    new THREE.MeshStandardMaterial({
+      map: ceilingFoilTexture,
+      color: 0xeaf1f7,
+      roughness: 0.24,
+      metalness: 0.76,
+      emissive: new THREE.Color(0x1b3446),
+      emissiveIntensity: 0.08,
+      side: THREE.DoubleSide,
+    }),
+    { normalOpacity: 0.96, xrayOpacity: 0.65, normalTransparent: false, normalDepthWrite: true, xrayDepthWrite: false }
+  );
+
+  const ceilingFoilSeamMat = registerXrayMaterial(
+    new THREE.MeshStandardMaterial({
+      color: 0x9aa9b8,
+      roughness: 0.3,
+      metalness: 0.85,
+    }),
+    { normalOpacity: 0.96, xrayOpacity: 0.72, normalTransparent: false, normalDepthWrite: true, xrayDepthWrite: false }
+  );
+
+  const manholePanelMat = registerXrayMaterial(
+    new THREE.MeshStandardMaterial({
+      color: 0xeef2f5,
+      roughness: 0.72,
+      metalness: 0.08,
+    }),
+    { normalOpacity: 0.96, xrayOpacity: 0.55, normalTransparent: false, normalDepthWrite: true, xrayDepthWrite: false }
+  );
+
+  const weatherHoodMat = registerXrayMaterial(
+    new THREE.MeshStandardMaterial({
+      color: 0xc2cbd4,
+      roughness: 0.34,
+      metalness: 0.72,
+    }),
+    { normalOpacity: 1, xrayOpacity: 0.86, normalTransparent: false, normalDepthWrite: true, xrayDepthWrite: true }
+  );
+
+  const hoodInteriorMat = new THREE.MeshStandardMaterial({
+    color: 0x191b1d,
+    roughness: 0.95,
+    metalness: 0.1,
+  });
 
   const coolCoatWestMat = registerXrayMaterial(
     new THREE.MeshStandardMaterial({
@@ -1146,7 +1254,7 @@ export function createHouseModel(THREE) {
   makeBox(0.04, 0.92, 0.04, darkMetalMat, -0.2, 3.96, -4.52, { parent: layers.floor2 });
   makeBox(0.04, 0.92, 0.04, darkMetalMat, 0.68, 3.96, -4.52, { parent: layers.floor2 });
 
-  // Clothes drying rack on Balkon Lt 2 (moves aside in scenarios 1-3 to unblock sliding door exit).
+  // Clothes drying rack on Balkon Lt 2 (moves aside in scenarios 1-4 to unblock sliding door exit).
   const dryingRackGroup = new THREE.Group();
   const rackMetalMat = new THREE.MeshStandardMaterial({ color: 0xbcc2c8, roughness: 0.35, metalness: 0.7 });
   const clothColors = [0xe8e2d4, 0x6f97b0, 0x4b4e54, 0xd4b698, 0xc36a4a];
@@ -1197,6 +1305,7 @@ export function createHouseModel(THREE) {
   makeBox(0.42, 0.46, 0.62, furnitureWhiteMat, 2.25, FLOOR2_Y + 0.23, -4.95, { parent: layers.floor2 });
 
   const scenario1Markers = new THREE.Group();
+  scenario1Markers.name = 'scenario1-markers';
   const guideMat = new THREE.MeshBasicMaterial({
     color: 0x036094,
     transparent: true,
@@ -1270,6 +1379,120 @@ export function createHouseModel(THREE) {
   makeSpanBox(2.33, 2.37, CEILING_Y, 6.88, -2.4, 0.82, ceilingMat, { parent: trayGroup, castShadow: false });
   layers.ceiling.add(trayGroup);
 
+  // Scenario 4 flat PE foam / bubble foil laid directly on top of the gypsum ceiling via the manhole.
+  const ceilingFoilGroup = new THREE.Group();
+  ceilingFoilGroup.name = 'ceiling-foil-group';
+
+  const manholeCx = 1.1;
+  const manholeCz = -1.6;
+  const manholeHalf = 0.325;
+  const manholeX1 = manholeCx - manholeHalf;
+  const manholeX2 = manholeCx + manholeHalf;
+  const manholeZ1 = manholeCz - manholeHalf;
+  const manholeZ2 = manholeCz + manholeHalf;
+
+  // Shape coordinates map (sx, sy) -> world (sx, 6.80 + sz, -sy) after rotation.x = -PI/2.
+  const ceilingFoilShape = new THREE.Shape();
+  ceilingFoilShape.moveTo(-2.65, -2.95);
+  ceilingFoilShape.lineTo(2.65, -2.95);
+  ceilingFoilShape.lineTo(2.65, 3.4);
+  ceilingFoilShape.lineTo(-2.65, 3.4);
+  ceilingFoilShape.closePath();
+
+  const manholeCutout = new THREE.Path();
+  manholeCutout.moveTo(manholeX1, -manholeZ2);
+  manholeCutout.lineTo(manholeX1, -manholeZ1);
+  manholeCutout.lineTo(manholeX2, -manholeZ1);
+  manholeCutout.lineTo(manholeX2, -manholeZ2);
+  manholeCutout.closePath();
+  ceilingFoilShape.holes.push(manholeCutout);
+
+  const ceilingFoilGeo = new THREE.ExtrudeGeometry(ceilingFoilShape, {
+    depth: 0.024,
+    bevelEnabled: false,
+  });
+  const ceilingFoilMesh = new THREE.Mesh(ceilingFoilGeo, ceilingFoilMat);
+  ceilingFoilMesh.rotation.x = -Math.PI * 0.5;
+  ceilingFoilMesh.position.y = 6.8;
+  ceilingFoilMesh.castShadow = false;
+  ceilingFoilMesh.receiveShadow = true;
+  addEdges(ceilingFoilMesh, ceilingFoilEdgeMat, 25);
+  ceilingFoilGroup.add(ceilingFoilMesh);
+
+  // Roll-seam foil tape strips and hairline joints splitting the 5.30m span into five 1.06m rolls.
+  const seamLinePts = [];
+  for (const seamX of [-1.59, -0.53, 0.53, 1.59]) {
+    makeSpanBox(seamX - 0.018, seamX + 0.018, 6.824, 6.829, -3.4, 2.95, ceilingFoilSeamMat, {
+      parent: ceilingFoilGroup,
+      castShadow: false,
+      receiveShadow: false,
+    });
+    seamLinePts.push(new THREE.Vector3(seamX, 6.831, -3.4), new THREE.Vector3(seamX, 6.831, 2.95));
+  }
+  for (const seamZ of [-0.72, 1.1]) {
+    seamLinePts.push(new THREE.Vector3(-2.65, 6.831, seamZ), new THREE.Vector3(2.65, 6.831, seamZ));
+  }
+  const seamLines = new THREE.LineSegments(
+    new THREE.BufferGeometry().setFromPoints(seamLinePts),
+    ceilingFoilEdgeMat
+  );
+  ceilingFoilGroup.add(seamLines);
+
+  // Framed 0.65m x 0.65m Manhole Akses on R. Keluarga ceiling so installers enter from below.
+  const manholeGroup = new THREE.Group();
+  manholeGroup.name = 'manhole-access';
+  const frameW = 0.036;
+  const frameY1 = 6.735;
+  const frameY2 = 6.832;
+  makeSpanBox(manholeX1, manholeX2, frameY1, frameY2, manholeZ2 - frameW, manholeZ2, darkMetalMat, {
+    parent: manholeGroup,
+    edges: true,
+    edgeMat: manholeEdgeMat,
+    castShadow: false,
+  });
+  makeSpanBox(manholeX1, manholeX2, frameY1, frameY2, manholeZ1, manholeZ1 + frameW, darkMetalMat, {
+    parent: manholeGroup,
+    edges: true,
+    edgeMat: manholeEdgeMat,
+    castShadow: false,
+  });
+  makeSpanBox(manholeX1, manholeX1 + frameW, frameY1, frameY2, manholeZ1 + frameW, manholeZ2 - frameW, darkMetalMat, {
+    parent: manholeGroup,
+    edges: true,
+    edgeMat: manholeEdgeMat,
+    castShadow: false,
+  });
+  makeSpanBox(manholeX2 - frameW, manholeX2, frameY1, frameY2, manholeZ1 + frameW, manholeZ2 - frameW, darkMetalMat, {
+    parent: manholeGroup,
+    edges: true,
+    edgeMat: manholeEdgeMat,
+    castShadow: false,
+  });
+  makeSpanBox(
+    manholeX1 + frameW,
+    manholeX2 - frameW,
+    6.746,
+    6.784,
+    manholeZ1 + frameW,
+    manholeZ2 - frameW,
+    manholePanelMat,
+    {
+      parent: manholeGroup,
+      edges: true,
+      edgeMat: manholeEdgeMat,
+      castShadow: false,
+      receiveShadow: false,
+    }
+  );
+  makeBox(0.03, 0.014, 0.1, darkMetalMat, manholeX2 - 0.095, 6.739, manholeCz, {
+    parent: manholeGroup,
+    castShadow: false,
+  });
+  ceilingFoilGroup.add(manholeGroup);
+
+  ceilingFoilGroup.visible = false;
+  layers.ceiling.add(ceilingFoilGroup);
+
   const halfSpan = 2.75;
   const roofRise = RIDGE_Y - EAVES_Y;
   const slopeLen = Math.hypot(halfSpan, roofRise);
@@ -1312,8 +1535,9 @@ export function createHouseModel(THREE) {
     targetGroup.add(westMesh);
   }
 
-  // Front roof (z = -0.50..+3.05): thin metal sheet in scenarios 0-2, clay/UPVC tiles in scenario 3.
+  // Front roof (z = -0.50..+3.05): thin metal sheet except clay/UPVC tiles in scenario 3.
   const frontMetalRoofGroup = new THREE.Group();
+  frontMetalRoofGroup.name = 'front-metal-roof-group';
   addGableSlopes(frontMetalRoofGroup, -0.5, 3.05, 0.045, frontMetalRoofMat, { edges: true });
   makeSpanBox(-0.12, 0.12, RIDGE_Y - 0.02, RIDGE_Y + 0.08, -0.5, 3.05, frontMetalRoofMat, {
     parent: frontMetalRoofGroup,
@@ -1322,6 +1546,7 @@ export function createHouseModel(THREE) {
   layers.roof.add(frontMetalRoofGroup);
 
   const frontUpgradedRoofGroup = new THREE.Group();
+  frontUpgradedRoofGroup.name = 'front-upgraded-roof-group';
   addGableSlopes(frontUpgradedRoofGroup, -0.5, 3.05, 0.08, upgradedFrontRoofMat, { edges: true });
   makeSpanBox(-0.14, 0.14, RIDGE_Y - 0.02, RIDGE_Y + 0.1, -0.5, 3.05, upgradedFrontRoofMat, {
     parent: frontUpgradedRoofGroup,
@@ -1331,6 +1556,7 @@ export function createHouseModel(THREE) {
   layers.roof.add(frontUpgradedRoofGroup);
 
   const foilGroup = new THREE.Group();
+  foilGroup.name = 'roof-foil-group';
   addGableSlopes(foilGroup, -0.48, 2.98, 0.025, foilMat, {
     normalOffset: 0.095,
     castShadow: false,
@@ -1390,6 +1616,175 @@ export function createHouseModel(THREE) {
   addEdges(rearGableMesh, structEdgeMat, 25);
   layers.roof.add(rearGableMesh);
 
+  // Scenario 4 vertical rear gable exhaust hoods discharging over the rear dak with zero roof cuts.
+  const rearWallExhaustGroup = new THREE.Group();
+  rearWallExhaustGroup.name = 'rear-wall-exhaust-group';
+
+  function addDuctWeatherHood(parent, cx, cy, zWall) {
+    const hood = new THREE.Group();
+    const w = 0.28;
+    const h = 0.28;
+    const cowlDepth = 0.18;
+    const zFlangeFront = zWall - 0.024;
+
+    makeBox(w + 0.08, h + 0.08, 0.028, darkMetalMat, cx, cy, zWall - 0.01, {
+      parent: hood,
+      edges: true,
+      edgeMat: hoodEdgeMat,
+    });
+    makeBox(w - 0.04, h - 0.04, 0.03, hoodInteriorMat, cx, cy, zWall - 0.03, {
+      parent: hood,
+      castShadow: false,
+    });
+
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.18, 14), darkMetalMat);
+    collar.rotation.x = Math.PI * 0.5;
+    collar.position.set(cx, cy, zWall + 0.07);
+    hood.add(collar);
+
+    const yTop = cy + h * 0.5;
+    const yFront = yTop - cowlDepth;
+    const zFront = zFlangeFront - cowlDepth;
+    const cowlLen = Math.hypot(cowlDepth, cowlDepth);
+    const cowlRoof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.024, 0.02, cowlLen), weatherHoodMat);
+    cowlRoof.position.set(cx, (yTop + yFront) * 0.5, (zFlangeFront + zFront) * 0.5);
+    cowlRoof.rotation.x = -Math.PI * 0.25;
+    cowlRoof.castShadow = true;
+    addEdges(cowlRoof, hoodEdgeMat);
+    hood.add(cowlRoof);
+
+    makeBox(w + 0.024, 0.045, 0.02, weatherHoodMat, cx, yFront - 0.022, zFront + 0.004, {
+      parent: hood,
+      edges: true,
+      edgeMat: hoodEdgeMat,
+    });
+
+    // Extruded side cheeks rotated +PI/2 around Y map local +X outward toward -Z.
+    const cheekShape = new THREE.Shape();
+    cheekShape.moveTo(0, h * 0.5);
+    cheekShape.lineTo(cowlDepth, h * 0.5 - cowlDepth);
+    cheekShape.lineTo(cowlDepth, h * 0.5 - cowlDepth - 0.045);
+    cheekShape.lineTo(0, -h * 0.5);
+    cheekShape.closePath();
+    const cheekGeo = new THREE.ExtrudeGeometry(cheekShape, {
+      depth: 0.018,
+      bevelEnabled: false,
+    });
+    for (const cheekX of [cx - w * 0.5 - 0.012, cx + w * 0.5 - 0.006]) {
+      const cheek = new THREE.Mesh(cheekGeo, weatherHoodMat);
+      cheek.rotation.y = Math.PI * 0.5;
+      cheek.position.set(cheekX, cy, zFlangeFront);
+      cheek.castShadow = true;
+      addEdges(cheek, hoodEdgeMat, 25);
+      hood.add(cheek);
+    }
+
+    for (const dy of [-0.095, -0.048, -0.001, 0.046]) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(w - 0.03, 0.012, 0.055), darkMetalMat);
+      slat.position.set(cx, cy + dy, zWall - 0.064);
+      slat.rotation.x = -0.62;
+      hood.add(slat);
+    }
+
+    parent.add(hood);
+    return hood;
+  }
+
+  function addSopiSopiHood(parent, cx, cy, zWall) {
+    const hood = new THREE.Group();
+    const w = 0.62;
+    const h = 0.42;
+    const boxDepth = 0.13;
+    const zFlangeFront = zWall - 0.024;
+    const zBoxCenter = zFlangeFront - boxDepth * 0.5;
+
+    makeBox(w + 0.08, h + 0.08, 0.028, darkMetalMat, cx, cy, zWall - 0.01, {
+      parent: hood,
+      edges: true,
+      edgeMat: hoodEdgeMat,
+    });
+    makeBox(w - 0.06, h - 0.06, 0.025, hoodInteriorMat, cx, cy, zWall - 0.03, {
+      parent: hood,
+      castShadow: false,
+    });
+    makeBox(w - 0.04, h - 0.04, 0.18, darkMetalMat, cx, cy, zWall + 0.08, {
+      parent: hood,
+      edges: true,
+      edgeMat: hoodEdgeMat,
+    });
+
+    makeBox(w, 0.022, boxDepth, weatherHoodMat, cx, cy + h * 0.5 - 0.011, zBoxCenter, {
+      parent: hood,
+      edges: true,
+      edgeMat: hoodEdgeMat,
+    });
+    makeBox(w, 0.022, boxDepth + 0.02, weatherHoodMat, cx, cy - h * 0.5 + 0.011, zBoxCenter - 0.01, {
+      parent: hood,
+      edges: true,
+      edgeMat: hoodEdgeMat,
+    });
+    makeBox(0.022, h, boxDepth, weatherHoodMat, cx - w * 0.5 + 0.011, cy, zBoxCenter, {
+      parent: hood,
+      edges: true,
+      edgeMat: hoodEdgeMat,
+    });
+    makeBox(0.022, h, boxDepth, weatherHoodMat, cx + w * 0.5 - 0.011, cy, zBoxCenter, {
+      parent: hood,
+      edges: true,
+      edgeMat: hoodEdgeMat,
+    });
+    makeBox(0.022, h - 0.04, 0.06, darkMetalMat, cx, cy, zWall - 0.09, {
+      parent: hood,
+      castShadow: false,
+    });
+
+    const visorDepth = 0.24;
+    const visorDrop = 0.13;
+    const visorLen = Math.hypot(visorDepth, visorDrop);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, 0.022, visorLen), weatherHoodMat);
+    visor.position.set(cx, cy + h * 0.5 + 0.015 - visorDrop * 0.5, zFlangeFront - visorDepth * 0.5);
+    visor.rotation.x = -Math.atan2(visorDrop, visorDepth);
+    visor.castShadow = true;
+    addEdges(visor, hoodEdgeMat);
+    hood.add(visor);
+
+    const gussetShape = new THREE.Shape();
+    gussetShape.moveTo(0, h * 0.5 + 0.015);
+    gussetShape.lineTo(visorDepth, h * 0.5 + 0.015 - visorDrop);
+    gussetShape.lineTo(boxDepth, h * 0.5 - 0.12);
+    gussetShape.lineTo(0, h * 0.5 - 0.12);
+    gussetShape.closePath();
+    const gussetGeo = new THREE.ExtrudeGeometry(gussetShape, {
+      depth: 0.018,
+      bevelEnabled: false,
+    });
+    for (const gx of [cx - w * 0.5 - 0.018, cx + w * 0.5]) {
+      const gusset = new THREE.Mesh(gussetGeo, weatherHoodMat);
+      gusset.rotation.y = Math.PI * 0.5;
+      gusset.position.set(gx, cy, zFlangeFront);
+      addEdges(gusset, hoodEdgeMat, 25);
+      hood.add(gusset);
+    }
+
+    for (const dy of [-0.14, -0.07, 0.0, 0.07, 0.14]) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(w - 0.05, 0.014, 0.07), darkMetalMat);
+      slat.position.set(cx, cy + dy, zWall - 0.105);
+      slat.rotation.x = -0.62;
+      hood.add(slat);
+    }
+
+    parent.add(hood);
+    return hood;
+  }
+
+  // Hood 1 (Kamar Depan duct), Hood 2 (Tangga/R. Keluarga duct), and high Sopi-Sopi attic louver.
+  addDuctWeatherHood(rearWallExhaustGroup, -1.25, 7.42, -3.85);
+  addDuctWeatherHood(rearWallExhaustGroup, -0.25, 7.42, -3.85);
+  addSopiSopiHood(rearWallExhaustGroup, 0.0, 8.15, -3.85);
+
+  rearWallExhaustGroup.visible = false;
+  layers.roof.add(rearWallExhaustGroup);
+
   const trussMat = new THREE.MeshStandardMaterial({ color: 0x8f969c, roughness: 0.45, metalness: 0.6 });
   for (const zTruss of [1.6, -0.5, -2.35]) {
     makeBox(5.2, 0.05, 0.05, trussMat, 0, EAVES_Y - 0.04, zTruss, { parent: layers.roof, castShadow: false });
@@ -1437,6 +1832,7 @@ export function createHouseModel(THREE) {
   layers.roof.add(torenGroup);
 
   const stackChimneyGroup = new THREE.Group();
+  stackChimneyGroup.name = 'stack-chimney-group';
   const chimneyCx = -0.45;
   const chimneyCz = -4.6;
   const chW = 1.9;
@@ -1514,8 +1910,9 @@ export function createHouseModel(THREE) {
   stackChimneyGroup.visible = false;
   layers.roof.add(stackChimneyGroup);
 
-  // Scenario 2 cool-reflective exterior coat split by floor so hiding Floor 2 clips cleanly.
+  // Scenarios 2 and 4 cool-reflective exterior coat split by floor so hiding Floor 2 clips cleanly.
   const coolCoatFloor1 = new THREE.Group();
+  coolCoatFloor1.name = 'cool-coat-floor1';
   const westCoatF1 = new THREE.Mesh(new THREE.PlaneGeometry(5.55, 3.45), coolCoatWestMat);
   westCoatF1.rotation.y = Math.PI * 0.5;
   westCoatF1.position.set(2.775, 1.75, -2.725);
@@ -1529,6 +1926,7 @@ export function createHouseModel(THREE) {
   layers.floor1.add(coolCoatFloor1);
 
   const coolCoatFloor2 = new THREE.Group();
+  coolCoatFloor2.name = 'cool-coat-floor2';
   const westCoatF2 = new THREE.Mesh(new THREE.PlaneGeometry(6.7, 3.55), coolCoatWestMat);
   westCoatF2.rotation.y = Math.PI * 0.5;
   westCoatF2.position.set(2.775, 5.3, -2.15);
@@ -1586,7 +1984,35 @@ export function createHouseModel(THREE) {
     [-0.45, 8.45, -4.6],
     'cool'
   );
+  stackChimneyLabel.holder.name = 'label-stack-chimney';
   stackChimneyLabel.holder.visible = false;
+
+  const ceilingFoilLabel = addCallout(
+    'Foil Atas Plafon (Lewat Manhole)',
+    [-2.1, 7.65, 0.8],
+    [-1.2, 6.82, 0.8],
+    'cool'
+  );
+  ceilingFoilLabel.holder.name = 'label-ceiling-foil';
+  ceilingFoilLabel.holder.visible = false;
+
+  const rearHoodsLabel = addCallout(
+    'Hood Buang Tembok Belakang',
+    [-2.3, 8.15, -4.4],
+    [-0.85, 7.42, -3.95],
+    'cool'
+  );
+  rearHoodsLabel.holder.name = 'label-rear-hoods';
+  rearHoodsLabel.holder.visible = false;
+
+  const sopiSopiLabel = addCallout(
+    'Exhaust Sopi-Sopi Attic',
+    [0.0, 9.35, -4.2],
+    [0.0, 8.18, -3.95],
+    'cool'
+  );
+  sopiSopiLabel.holder.name = 'label-sopi-sopi';
+  sopiSopiLabel.holder.visible = false;
 
   function syncMaterialAppearance() {
     for (const item of xrayMaterials) {
@@ -1623,23 +2049,39 @@ export function createHouseModel(THREE) {
 
     if (currentScenario === 0) {
       frontMetalRoofMat.emissiveIntensity = 0.24;
+      hotspotFloorMat.color.setHex(0xd9683f);
+      hotspotFloorMat.emissive.setHex(0xb43809);
       hotspotFloorMat.opacity = 0.34;
       hotspotFloorMat.emissiveIntensity = 0.22;
       hotspotBorderMat.color.setHex(isDarkTheme ? 0xf2723c : 0xb43809);
     } else if (currentScenario === 1) {
       frontMetalRoofMat.emissiveIntensity = 0.18;
+      hotspotFloorMat.color.setHex(0xd98a3f);
+      hotspotFloorMat.emissive.setHex(0x9a4d00);
       hotspotFloorMat.opacity = 0.26;
       hotspotFloorMat.emissiveIntensity = 0.15;
       hotspotBorderMat.color.setHex(isDarkTheme ? 0xf2b650 : 0x9a4d00);
     } else if (currentScenario === 2) {
-      frontMetalRoofMat.emissiveIntensity = 0.08;
-      hotspotFloorMat.opacity = 0.14;
-      hotspotFloorMat.emissiveIntensity = 0.06;
+      frontMetalRoofMat.emissiveIntensity = 0.06;
+      hotspotFloorMat.color.setHex(0x5da9cf);
+      hotspotFloorMat.emissive.setHex(0x036094);
+      hotspotFloorMat.opacity = 0.12;
+      hotspotFloorMat.emissiveIntensity = 0.04;
       hotspotBorderMat.color.setHex(isDarkTheme ? 0x5cb8e6 : 0x036094);
-    } else {
+    } else if (currentScenario === 3) {
       frontMetalRoofMat.emissiveIntensity = 0.0;
+      hotspotFloorMat.color.setHex(0x5da9cf);
+      hotspotFloorMat.emissive.setHex(0x036094);
       hotspotFloorMat.opacity = 0.08;
       hotspotFloorMat.emissiveIntensity = 0.02;
+      hotspotBorderMat.color.setHex(isDarkTheme ? 0x5cb8e6 : 0x036094);
+    } else {
+      // Metal roof above remains mildly warm, while ceiling-top foil keeps the bedroom cool below.
+      frontMetalRoofMat.emissiveIntensity = 0.12;
+      hotspotFloorMat.color.setHex(0x5da9cf);
+      hotspotFloorMat.emissive.setHex(0x036094);
+      hotspotFloorMat.opacity = 0.14;
+      hotspotFloorMat.emissiveIntensity = 0.05;
       hotspotBorderMat.color.setHex(isDarkTheme ? 0x5cb8e6 : 0x036094);
     }
 
@@ -1673,21 +2115,30 @@ export function createHouseModel(THREE) {
   }
 
   function applyScenarioStructure(scenarioIndex) {
-    const idx = Math.max(0, Math.min(3, Number(scenarioIndex) || 0));
+    const idx = Math.max(0, Math.min(4, Number(scenarioIndex) || 0));
     currentScenario = idx;
 
+    const isTurbineRoof = idx === 2;
     const isUpgradedRoof = idx === 3;
+    const isSafeLeak = idx === 4;
+    const hasCoolCoat = isTurbineRoof || isSafeLeak;
+
     frontMetalRoofGroup.visible = !isUpgradedRoof;
     frontUpgradedRoofGroup.visible = isUpgradedRoof;
-    foilGroup.visible = idx === 2;
-    coolCoatFloor1.visible = idx === 2;
-    coolCoatFloor2.visible = idx === 2;
+    ceilingFoilGroup.visible = isSafeLeak;
+    rearWallExhaustGroup.visible = isSafeLeak;
+    foilGroup.visible = isTurbineRoof;
+    coolCoatFloor1.visible = hasCoolCoat;
+    coolCoatFloor2.visible = hasCoolCoat;
     scenario1Markers.visible = idx === 1;
 
     dakClosedCap.visible = !isUpgradedRoof;
     ceilingHatchClosed.visible = !isUpgradedRoof;
     stackChimneyGroup.visible = isUpgradedRoof;
     stackChimneyLabel.holder.visible = isUpgradedRoof;
+    ceilingFoilLabel.holder.visible = isSafeLeak;
+    rearHoodsLabel.holder.visible = isSafeLeak;
+    sopiSopiLabel.holder.visible = isSafeLeak;
 
     // Open Kamar Depan window wide and shift drying rack aside in improved scenarios.
     bedroomWindowPivot.rotation.y = idx === 0 ? 0.12 : 1.08;
@@ -1705,11 +2156,14 @@ export function createHouseModel(THREE) {
       dryingRackGroup.rotation.y = Math.PI * 0.5;
     }
 
-    if (idx === 2) {
-      frontRoofLabel.entry.text = 'Atap Metal + Foil';
+    if (isTurbineRoof) {
+      frontRoofLabel.entry.text = 'Atap Metal + Foil + Turbin';
       frontRoofLabel.entry.accent = 'cool';
-    } else if (idx === 3) {
+    } else if (isUpgradedRoof) {
       frontRoofLabel.entry.text = 'Atap Tanah Liat / UPVC';
+      frontRoofLabel.entry.accent = 'cool';
+    } else if (isSafeLeak) {
+      frontRoofLabel.entry.text = 'Atap Metal Utuh (0 Lubang)';
       frontRoofLabel.entry.accent = 'cool';
     } else {
       frontRoofLabel.entry.text = 'Atap Metal (Tanpa Foil)';
@@ -1737,6 +2191,11 @@ export function createHouseModel(THREE) {
     stackChimney: new THREE.Vector3(-0.45, 7.95, -4.6),
     atticFront: new THREE.Vector3(-0.8, 7.65, 1.25),
     atticRear: new THREE.Vector3(-0.8, 7.65, -2.15),
+    ceilingFoil: new THREE.Vector3(-1.2, 6.82, 0.8),
+    manholeAccess: new THREE.Vector3(1.1, 6.77, -1.6),
+    rearWallHood1: new THREE.Vector3(-1.25, 7.42, -3.92),
+    rearWallHood2: new THREE.Vector3(-0.25, 7.42, -3.92),
+    sopiSopiExhaust: new THREE.Vector3(0.0, 8.15, -3.92),
     rearDak: new THREE.Vector3(1.85, 7.75, -4.65),
     transomsLt1: new THREE.Vector3(0.85, 2.4, 0.15),
     livingDiningLt1: new THREE.Vector3(1.25, 1.65, -1.7),

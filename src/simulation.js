@@ -46,10 +46,11 @@ const SUN_EXPOSURE = {
 };
 
 const SCENARIO_THERMAL_MOD = [
-  { roof: 1.0, wallWestSouth: 1.0, wallEast: 1.0, bounceAtFoil: false },
-  { roof: 0.9, wallWestSouth: 1.0, wallEast: 1.0, bounceAtFoil: false },
-  { roof: 0.28, wallWestSouth: 0.36, wallEast: 0.62, bounceAtFoil: true },
-  { roof: 0.07, wallWestSouth: 0.34, wallEast: 0.56, bounceAtFoil: false },
+  { roof: 1.0, wallWestSouth: 1.0, wallEast: 1.0, foilMode: 'none' },
+  { roof: 0.9, wallWestSouth: 1.0, wallEast: 1.0, foilMode: 'none' },
+  { roof: 0.28, wallWestSouth: 0.36, wallEast: 0.62, foilMode: 'underRoof' },
+  { roof: 0.07, wallWestSouth: 0.34, wallEast: 0.56, foilMode: 'none' },
+  { roof: 0.58, wallWestSouth: 0.36, wallEast: 0.62, foilMode: 'ceilingTop' },
 ];
 
 function createSeededRandom(seed) {
@@ -602,7 +603,141 @@ function buildScenarioStreams(THREE) {
     ),
   ];
 
-  return [s0, s1, s2, s3];
+  // Scenario 4: Ceiling sirocco exhausts out rear gable wall + horizontal sopi-sopi attic exhaust (zero roof cuts).
+  const s4 = [
+    mkPath(
+      [
+        [-1.5, 5.1, 3.45],
+        [-1.52, 5.05, 3.05],
+        [-1.52, 5.18, 2.05],
+        [-1.48, 5.85, 1.4],
+        [-1.45, 6.72, 1.2],
+        [-1.45, 7.02, 1.2],
+        [-1.42, 7.32, 0.7],
+        [-1.36, 7.42, -0.5],
+        [-1.3, 7.43, -2.05],
+        [-1.26, 7.42, -3.3],
+        [-1.25, 7.42, -3.92],
+        [-1.25, 7.36, -4.25],
+        [-1.25, 7.26, -4.75],
+        [-1.25, 7.18, -5.3],
+      ],
+      { weight: 72, speed: 0.27, jitter: 0.18, ductRange: [0.33, 0.87], heat: [0.02, 0.24, 0.4], scale: 1.04 },
+    ),
+    mkPath(
+      [
+        [-1.85, 5.35, 3.35],
+        [-2.02, 5.45, 2.35],
+        [-1.95, 5.7, 0.55],
+        [-1.48, 6.2, 0.8],
+        [-1.45, 6.72, 1.2],
+        [-1.45, 7.02, 1.2],
+        [-1.42, 7.32, 0.7],
+        [-1.36, 7.42, -0.5],
+        [-1.3, 7.43, -2.05],
+        [-1.26, 7.42, -3.3],
+        [-1.25, 7.42, -3.92],
+        [-1.25, 7.36, -4.25],
+        [-1.25, 7.26, -4.75],
+        [-1.25, 7.18, -5.3],
+      ],
+      { weight: 46, speed: 0.25, jitter: 0.18, ductRange: [0.39, 0.88], heat: [0.02, 0.28, 0.42], scale: 0.98 },
+    ),
+    mkPath(
+      [
+        [1.15, 4.88, 3.3],
+        [1.15, 4.92, 1.2],
+        [1.05, 5.22, -0.45],
+        [0.35, 5.82, -2.05],
+        [-0.2, 6.72, -3.2],
+        [-0.2, 7.02, -3.2],
+        [-0.21, 7.3, -3.35],
+        [-0.23, 7.41, -3.6],
+        [-0.25, 7.42, -3.92],
+        [-0.25, 7.36, -4.25],
+        [-0.25, 7.26, -4.75],
+        [-0.25, 7.18, -5.3],
+      ],
+      { weight: 66, speed: 0.26, jitter: 0.18, ductRange: [0.74, 0.86], heat: [0.02, 0.22, 0.38], scale: 1.04 },
+    ),
+    mkPath(
+      [
+        [1.35, 5.35, 2.75],
+        [1.45, 5.72, 1.2],
+        [1.68, 6.36, -0.35],
+        [0.85, 6.42, -1.95],
+        [-0.2, 6.72, -3.2],
+        [-0.2, 7.02, -3.2],
+        [-0.21, 7.3, -3.35],
+        [-0.23, 7.41, -3.6],
+        [-0.25, 7.42, -3.92],
+        [-0.25, 7.36, -4.25],
+        [-0.25, 7.26, -4.75],
+        [-0.25, 7.18, -5.3],
+      ],
+      { weight: 56, speed: 0.25, jitter: 0.16, ductRange: [0.73, 0.86], heat: [0.05, 0.32, 0.42], scale: 1.0 },
+    ),
+    mkPath(
+      [
+        [0.85, 2.4, 0.75],
+        [0.85, 2.4, 0.05],
+        [0.65, 2.15, -1.55],
+        [0.05, 2.25, -3.85],
+        [-0.75, 3.65, -4.85],
+        [-0.35, 5.35, -4.25],
+        [-0.2, 6.72, -3.2],
+        [-0.2, 7.02, -3.2],
+        [-0.21, 7.3, -3.35],
+        [-0.23, 7.41, -3.6],
+        [-0.25, 7.42, -3.92],
+        [-0.25, 7.36, -4.25],
+        [-0.25, 7.26, -4.75],
+        [-0.25, 7.18, -5.3],
+      ],
+      { weight: 60, speed: 0.22, jitter: 0.18, ductRange: [0.8, 0.89], heat: [0.03, 0.24, 0.38], scale: 0.98 },
+    ),
+    mkPath(
+      [
+        [-1.55, 7.35, 2.45],
+        [-1.15, 7.78, 1.1],
+        [-0.65, 8.08, -0.8],
+        [-0.22, 8.18, -2.55],
+        [0.0, 8.15, -3.72],
+        [0.0, 8.15, -3.96],
+        [0.0, 8.12, -4.75],
+        [0.0, 8.22, -5.55],
+      ],
+      { weight: 48, speed: 0.26, jitter: 0.14, ductRange: [0.66, 0.8], heat: [0.84, 0.9, 0.68], scale: 0.96 },
+    ),
+    mkPath(
+      [
+        [1.45, 7.4, 2.1],
+        [1.05, 7.82, 0.65],
+        [0.58, 8.1, -1.1],
+        [0.2, 8.18, -2.65],
+        [0.0, 8.15, -3.72],
+        [0.0, 8.15, -3.96],
+        [0.0, 8.12, -4.75],
+        [0.0, 8.24, -5.55],
+      ],
+      { weight: 44, speed: 0.26, jitter: 0.14, ductRange: [0.66, 0.8], heat: [0.82, 0.88, 0.66], scale: 0.96 },
+    ),
+    mkPath(
+      [
+        [0.0, 8.42, 2.35],
+        [0.0, 8.38, 0.6],
+        [0.0, 8.3, -1.35],
+        [0.0, 8.18, -2.9],
+        [0.0, 8.15, -3.72],
+        [0.0, 8.15, -3.96],
+        [0.0, 8.14, -4.85],
+        [0.0, 8.26, -5.6],
+      ],
+      { weight: 28, speed: 0.27, jitter: 0.13, ductRange: [0.7, 0.82], heat: [0.88, 0.94, 0.7], scale: 0.95 },
+    ),
+  ];
+
+  return [s0, s1, s2, s3, s4];
 }
 
 function allocateParticles(streams, rng) {
@@ -764,7 +899,7 @@ function buildScenario1Hardware(THREE) {
   };
 }
 
-function createCeilingExhaustUnit(THREE, x, z) {
+function createCeilingExhaustUnit(THREE, x, z, isSirocco = false) {
   const unit = new THREE.Group();
   unit.position.set(x, 6.72, z);
 
@@ -801,6 +936,12 @@ function createCeilingExhaustUnit(THREE, x, z) {
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.3, 14), housingMat);
   collar.position.y = 0.17;
   unit.add(collar);
+
+  if (isSirocco) {
+    const blowerBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.34), housingMat);
+    blowerBox.position.y = 0.21;
+    unit.add(blowerBox);
+  }
 
   const rotor = new THREE.Group();
   rotor.position.y = 0.02;
@@ -1100,6 +1241,201 @@ function buildScenario3Hardware(THREE) {
   };
 }
 
+function createSopiSopiExhaustFan(THREE, x, y, z) {
+  const root = new THREE.Group();
+  root.position.set(x, y, z);
+
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: 0xf0ede6,
+    roughness: 0.42,
+    metalness: 0.15,
+  });
+  const shroudMat = new THREE.MeshStandardMaterial({
+    color: 0x9aa3ad,
+    roughness: 0.36,
+    metalness: 0.65,
+    side: THREE.DoubleSide,
+  });
+  const darkMat = new THREE.MeshStandardMaterial({
+    color: 0x262422,
+    roughness: 0.55,
+    metalness: 0.35,
+  });
+  const bladeMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    roughness: 0.35,
+    metalness: 0.18,
+    side: THREE.DoubleSide,
+  });
+
+  // Mounts flush against the inner face of the z=-3.85 rear gable wall (inner face z=-3.71).
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.04), frameMat);
+  plate.position.z = 0.12;
+  root.add(plate);
+
+  const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.25, 20, 1, true), shroudMat);
+  shroud.rotation.x = Math.PI * 0.5;
+  shroud.position.z = 0.06;
+  root.add(shroud);
+
+  const trimRing = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.016, 8, 22), shroudMat);
+  trimRing.position.z = 0.18;
+  root.add(trimRing);
+
+  for (let i = 0; i < 4; i++) {
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.38, 6), darkMat);
+    strut.rotation.z = (i * Math.PI) / 4;
+    strut.position.z = 0.1;
+    root.add(strut);
+  }
+
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.08, 12), darkMat);
+  hub.rotation.x = Math.PI * 0.5;
+  hub.position.z = 0.11;
+  root.add(hub);
+
+  const rotor = new THREE.Group();
+  rotor.position.z = 0.14;
+  const bladeGeo = new THREE.BoxGeometry(0.065, 0.16, 0.01);
+  for (let i = 0; i < 5; i++) {
+    const pivot = new THREE.Group();
+    pivot.rotation.z = (i * Math.PI * 2) / 5;
+    const blade = new THREE.Mesh(bladeGeo, bladeMat);
+    blade.position.y = 0.1;
+    blade.rotation.y = 0.36;
+    pivot.add(blade);
+    rotor.add(pivot);
+  }
+  root.add(rotor);
+
+  const suctionRings = [];
+  for (let i = 0; i < 2; i++) {
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xfb923c,
+      transparent: true,
+      opacity: 0.34,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.195, 24), ringMat);
+    ring.position.z = 0.24 + i * 0.24;
+    root.add(ring);
+    suctionRings.push({ mesh: ring, mat: ringMat, phaseOffset: 0.15 + i * 0.5 });
+  }
+
+  return {
+    root,
+    rotor,
+    suctionRings,
+    setTheme(isDark) {
+      frameMat.color.setHex(isDark ? 0xdbe2ea : 0xf0ede6);
+      shroudMat.color.setHex(isDark ? 0xb4bec8 : 0x9aa3ad);
+      const ringHex = isDark ? 0xfb923c : 0xea580c;
+      for (const r of suctionRings) r.mat.color.setHex(ringHex);
+    },
+  };
+}
+
+function buildLevel4SafeHardware(THREE) {
+  const group = new THREE.Group();
+  group.name = 'hwLevel4Safe';
+
+  const exhaustFront = createCeilingExhaustUnit(THREE, -1.45, 1.2, true);
+  const exhaustRear = createCeilingExhaustUnit(THREE, -0.2, -3.2, true);
+  group.add(exhaustFront.unit, exhaustRear.unit);
+
+  const ductMat = new THREE.MeshStandardMaterial({
+    color: 0xd0d6dc,
+    roughness: 0.28,
+    metalness: 0.72,
+    transparent: true,
+    opacity: 0.48,
+    depthWrite: false,
+  });
+  const ribMat = new THREE.MeshStandardMaterial({
+    color: 0x646e78,
+    roughness: 0.4,
+    metalness: 0.75,
+  });
+
+  const up = new THREE.Vector3(0, 0, 1);
+  const addRibbedDuct = (pts, tubularSegments, radius, ribCount, collarPos) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, tubularSegments, radius, 12, false), ductMat);
+    tube.renderOrder = 1;
+    group.add(tube);
+
+    const ribGeo = new THREE.TorusGeometry(radius + 0.004, 0.011, 6, 14);
+    for (let i = 1; i <= ribCount; i++) {
+      const t = i / (ribCount + 1);
+      const p = curve.getPointAt(t);
+      const tangent = curve.getTangentAt(t).normalize();
+      const ring = new THREE.Mesh(ribGeo, ribMat);
+      ring.position.copy(p);
+      ring.quaternion.setFromUnitVectors(up, tangent);
+      group.add(ring);
+    }
+
+    const wallCollar = new THREE.Mesh(new THREE.TorusGeometry(radius + 0.018, 0.018, 8, 16), ribMat);
+    wallCollar.position.set(collarPos[0], collarPos[1], collarPos[2]);
+    group.add(wallCollar);
+  };
+
+  // Both insulated flex ducts stay above the y=6.80 ceiling-top foil and exit straight through z=-3.85.
+  addRibbedDuct(
+    [
+      [-1.45, 7.02, 1.2],
+      [-1.42, 7.32, 0.7],
+      [-1.36, 7.42, -0.5],
+      [-1.3, 7.43, -2.05],
+      [-1.26, 7.42, -3.3],
+      [-1.25, 7.42, -3.92],
+    ],
+    40,
+    0.115,
+    18,
+    [-1.25, 7.42, -3.72],
+  );
+
+  addRibbedDuct(
+    [
+      [-0.2, 7.02, -3.2],
+      [-0.21, 7.3, -3.35],
+      [-0.23, 7.41, -3.6],
+      [-0.25, 7.42, -3.92],
+    ],
+    18,
+    0.11,
+    5,
+    [-0.25, 7.42, -3.72],
+  );
+
+  const sopiFan = createSopiSopiExhaustFan(THREE, 0.0, 8.15, -3.82);
+  group.add(sopiFan.root);
+
+  return {
+    group,
+    update(dt, elapsed) {
+      exhaustFront.rotor.rotation.y += dt * 15.0;
+      exhaustRear.rotor.rotation.y += dt * 15.0;
+      sopiFan.rotor.rotation.z -= dt * 14.5;
+
+      for (const r of sopiFan.suctionRings) {
+        const p = (elapsed * 1.05 + r.phaseOffset) % 1;
+        r.mesh.position.z = 0.56 - p * 0.36;
+        const s = 1.24 - p * 0.34;
+        r.mesh.scale.set(s, s, 1);
+        r.mat.opacity = Math.sin(p * Math.PI) * 0.38;
+      }
+    },
+    setTheme(isDark) {
+      ductMat.color.setHex(isDark ? 0xdde3ea : 0xcbd2da);
+      ribMat.color.setHex(isDark ? 0x86919d : 0x646e78);
+      sopiFan.setTheme(isDark);
+    },
+  };
+}
+
 function buildRadiantHeatSystem(THREE) {
   const group = new THREE.Group();
   group.name = 'radiant-heat';
@@ -1284,11 +1620,22 @@ function buildRadiantHeatSystem(THREE) {
         if (!showRoofHeat) continue;
 
         const p = (elapsed * 0.42 + w.phase) % 1;
-        if (mod.bounceAtFoil) {
+        if (mod.foilMode === 'underRoof') {
           // Foil layer reflects most radiant energy back upward just below the roof deck.
           const yOffset = Math.sin(p * Math.PI) * 0.32;
           w.mesh.position.y = 7.45 - yOffset;
           w.mat.opacity = Math.sin(p * Math.PI) * roofIntensity * (isDarkTheme ? 0.95 : 0.82);
+        } else if (mod.foilMode === 'ceilingTop') {
+          // Heat stops above the y=6.80 ceiling-top foil plane and bounces upward into the attic.
+          if (p < 0.58) {
+            const sub = p / 0.58;
+            w.mesh.position.y = 7.56 - sub * 0.7;
+            w.mat.opacity = Math.sin(sub * Math.PI * 0.82) * roofIntensity * (isDarkTheme ? 0.62 : 0.52);
+          } else {
+            const sub = (p - 0.58) / 0.42;
+            w.mesh.position.y = 6.86 + sub * 0.38;
+            w.mat.opacity = (1 - sub) * 0.55 * roofIntensity * (isDarkTheme ? 0.62 : 0.52);
+          }
         } else {
           w.mesh.position.y = 7.62 - p * 2.22;
           w.mat.opacity = Math.sin(p * Math.PI) * roofIntensity * (isDarkTheme ? 0.56 : 0.48);
@@ -1302,7 +1649,7 @@ function buildRadiantHeatSystem(THREE) {
         const p = (elapsed * 0.55 + c.phase) % 1;
         const topY = Math.min(7.72, roofYAt(c.x) - 0.18);
 
-        if (mod.bounceAtFoil) {
+        if (mod.foilMode === 'underRoof') {
           // Deflect upward halfway through the cycle to depict silver foil reflection.
           if (p < 0.5) {
             const sub = p * 2;
@@ -1314,6 +1661,22 @@ function buildRadiantHeatSystem(THREE) {
             c.mesh.rotation.x = 0;
           }
           c.mat.opacity = Math.sin(p * Math.PI) * Math.min(1, roofIntensity * 2.1);
+        } else if (mod.foilMode === 'ceilingTop') {
+          // Cone half-height is 0.14, so bouncing at y=6.96 keeps tips at y>=6.82 above the y=6.80 foil.
+          const startY = Math.min(7.6, roofYAt(c.x) - 0.16);
+          const foilStopY = 6.96;
+          const drop = Math.max(0.24, startY - foilStopY);
+          if (p < 0.55) {
+            const sub = p / 0.55;
+            c.mesh.position.y = startY - sub * drop;
+            c.mesh.rotation.x = Math.PI;
+            c.mat.opacity = Math.sin(sub * Math.PI * 0.85) * roofIntensity * (isDarkTheme ? 0.96 : 0.88);
+          } else {
+            const sub = (p - 0.55) / 0.45;
+            c.mesh.position.y = foilStopY + sub * (drop * 0.65);
+            c.mesh.rotation.x = 0;
+            c.mat.opacity = (1 - sub) * 0.72 * roofIntensity * (isDarkTheme ? 0.96 : 0.88);
+          }
         } else {
           c.mesh.rotation.x = Math.PI;
           c.mesh.position.y = topY - p * 2.18;
@@ -1548,7 +1911,8 @@ export function createAirflowSimulation(THREE, scene) {
   const hardwareS1 = buildScenario1Hardware(THREE);
   const hardwareS2 = buildScenario2Hardware(THREE);
   const hardwareS3 = buildScenario3Hardware(THREE);
-  group.add(hardwareS1.group, hardwareS2.group, hardwareS3.group);
+  const hwLevel4Safe = buildLevel4SafeHardware(THREE);
+  group.add(hardwareS1.group, hardwareS2.group, hardwareS3.group, hwLevel4Safe.group);
 
   const radiantHeat = buildRadiantHeatSystem(THREE);
   group.add(radiantHeat.group);
@@ -1669,10 +2033,11 @@ export function createAirflowSimulation(THREE, scene) {
     hardwareS1.group.visible = activeScenario === 1;
     hardwareS2.group.visible = activeScenario === 2;
     hardwareS3.group.visible = activeScenario === 3;
+    hwLevel4Safe.group.visible = activeScenario === 4;
   };
 
   function setScenario(scenarioIndex) {
-    activeScenario = Math.max(0, Math.min(3, Math.round(Number(scenarioIndex) || 0)));
+    activeScenario = Math.max(0, Math.min(4, Math.round(Number(scenarioIndex) || 0)));
     syncHardwareVisibility();
     applyParticleTransforms();
     radiantHeat.update(simElapsed, activeScenario, activeSunKey);
@@ -1693,6 +2058,7 @@ export function createAirflowSimulation(THREE, scene) {
     hardwareS1.setTheme(isDarkTheme);
     hardwareS2.setTheme(isDarkTheme);
     hardwareS3.setTheme(isDarkTheme);
+    hwLevel4Safe.setTheme(isDarkTheme);
     radiantHeat.setTheme(isDarkTheme);
     sunSystem.setTheme(isDarkTheme);
     applyParticleTransforms();
@@ -1732,6 +2098,8 @@ export function createAirflowSimulation(THREE, scene) {
       hardwareS2.update(dt);
     } else if (activeScenario === 3) {
       hardwareS3.update(dt, simElapsed);
+    } else if (activeScenario === 4) {
+      hwLevel4Safe.update(dt, simElapsed);
     }
   }
 
